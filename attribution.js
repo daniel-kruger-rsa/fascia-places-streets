@@ -78,6 +78,24 @@ const STATS_SA_CENSUS_2022 = {
 // at all -- only that acknowledgement be given -- so writing a sentence here and serving it in
 // `statement` would tell a host that SOI approved wording they have never seen. `text` is the
 // acknowledgement, and it is what their condition asks for.
+// Urban Redevelopment Authority, Singapore Open Data Licence 1.0 -- the whole Singapore pack.
+//
+// THE CREDIT FOLLOWS URA'S OWN TEMPLATE rather than a sentence of our own. They publish one, and it
+// names the dataset and the date of access as well as the source, which is more than any other
+// credit in this file carries. Where a template exists, using it is the difference between
+// acknowledging a custodian and acknowledging them in a form they asked for.
+//
+// THE LICENCE VERSION IS IN THE STRING, deliberately. The Singapore Open Data Licence says the
+// agency may issue new versions and that continued use is acceptance of the new version, so
+// "Singapore Open Data Licence" alone cannot say which terms a pack was loaded under -- and a
+// licence that can change without a letter is one whose version belongs in the record.
+const URA_SINGAPORE_MASTER_PLAN = {
+  source: "Urban Redevelopment Authority",
+  text: "Contains information from URA Master Plan Subzone Boundary, made available under the terms of the Singapore Open Data Licence version 1.0",
+  url: "https://data.gov.sg/open-data-licence",
+  license: "Singapore Open Data Licence version 1.0: use, modify and adapt, including derived analyses, commercially or non-commercially; acknowledgement required",
+};
+
 const SURVEY_OF_INDIA_ABDB = {
   source: "Survey of India",
   text: "© Survey of India, Administrative Boundary Database",
@@ -190,6 +208,7 @@ module.exports = {
   STATS_SA_CENSUS_2011,
   STATS_SA_CENSUS_2022,
   SURVEY_OF_INDIA_ABDB,
+  URA_SINGAPORE_MASTER_PLAN,
   OSM_ODBL,
   MDB_DEMARCATION,
   GEOBOUNDARIES_GBOPEN,

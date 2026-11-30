@@ -261,7 +261,55 @@ const OSM_PLACES_IN_260101 = {
   },
 };
 
+// Singapore's cells, from URA's Master Plan. DISCRETE EDITIONS, which is the whole reason this
+// pack can be honest about identity where the India pack had to be careful.
+//
+// The ABDB and an OpenStreetMap extract are both continuous publications: a newer one always
+// exists, so neither carries a supersession date and both say so. A Master Plan is not. URA
+// publishes 2008, 2014, 2019 as named editions, and a new edition is an event rather than a drift.
+// So `superseded_by` names the next edition as a thing that will exist and `superseded_from` stays
+// null, because URA proclaims no morning on which the 2019 plan stops describing the division of
+// the country -- the previous editions are still published alongside it.
+//
+// AND THE EDITION IS IN THE ID SEED, which is what makes the null safe here. A new Master Plan
+// means new ids and a crosswalk rather than an update in place, so a host pinned to this
+// generation keeps the cells it knows and is never silently handed a 2025 subzone under a 2019 id.
+// `SUBZONE_C` is PLN_AREA_C + "SZ" + the two-digit subzone number for all 332 rows, so it is a
+// positional label and not an identifier; see docs/DESIGN-sg-pack.md.
+const URA_MP_2019 = {
+  vintage: "2019",
+  vintage_source:
+    "read: dataset d_8594ae9ff96d0c708bc2af633048edfb, \"Master Plan 2019 Subzone Boundary "
+    + "(No Sea)\", Urban Redevelopment Authority via data.gov.sg; coverageStart 2021-09-10, "
+    + "lastUpdatedAt 2025-12-03",
+  superseded_by: "a later Master Plan edition, which URA publishes as a named edition rather than continuously",
+  superseded_from: null,
+  note:
+    "URA calls these boundaries indicative and notes that planning boundaries may not coincide "
+    + "with existing developments for some areas. 2019 is the newest edition confirmed to exist on "
+    + "data.gov.sg as of 30 November 2026: collections for 2008, 2014 and 2019 were each read back "
+    + "from the custodian's API, and a 2025 edition appeared in a search result and could not be "
+    + "confirmed. The Singapore Open Data Licence also permits the agency to issue new versions of "
+    + "the licence itself, with continued use counting as acceptance, so the licence version is "
+    + "recorded beside the data.",
+  source: "https://data.gov.sg/datasets/d_8594ae9ff96d0c708bc2af633048edfb/view",
+};
+
 const SUPERSESSIONS = {
+  SG: {
+    "sg-mp-2019": {
+      // Three levels, all filled from one file. ADM2, ADM3, ADM4, LOC and ST are deliberately
+      // absent: Singapore has no district or sub-district tier in the Master Plan hierarchy, and
+      // a vintage is a claim about data held here -- writing one for an empty level is how a level
+      // comes to read as present because its metadata does.
+      polygons_ura_mp: {
+        ADM1: { ...URA_MP_2019 },
+        MP: { ...URA_MP_2019 },
+        SP: { ...URA_MP_2019 },
+      },
+    },
+  },
+
   IN: {
     "in-abdb-2025": {
       // One curated object applied to the four levels the ABDB actually fills. ADM4, MP, GN and
