@@ -217,7 +217,7 @@ const SOI_ABDB_2025 = {
     "read: series ABDB, identifier SOI/ABDB/VECTOR/50000/2025/<LEVEL>/INDIA in Survey of "
     + "India's ISO 19115 metadata (Metadata_ABDB.zip), temporal extent 2022-2025, published "
     + "May 2026",
-  // SOI'S OWN WORDS, from their reply of 4 November 2026: "updation of administrative boundary
+  // SOI'S OWN WORDS, from their reply of 3 November 2026: "updation of administrative boundary
   // upto village level on our website is a continuous exercise. For any minute to major changes
   // will be published in our latest version. So it is requested kindly to download the data &
   // explore after every 3-6 months gaps." So a newer release always exists in principle, exactly
@@ -230,7 +230,7 @@ const SOI_ABDB_2025 = {
   // because a delimitation proclaimed one.
   superseded_from: null,
   note:
-    "Survey of India asked us on 4 November 2026 to re-download every 3-6 months, because "
+    "Survey of India asked us on 3 November 2026 to re-download every 3-6 months, because "
     + "boundary updating to village level is continuous there. Our copy is pinned at "
     + "16 October 2026, so the first refresh falls due between January and April 2027. This "
     + "pack is also one slice rather than the country: 1 state, 36 districts, 359 sub-districts "
