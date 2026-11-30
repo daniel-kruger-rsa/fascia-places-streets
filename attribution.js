@@ -119,6 +119,22 @@ const SURVEY_OF_INDIA_ABDB = {
 // belongs in the layer's provenance (`method` in ingest-osm-places.js), not in the credit a host
 // renders. Adding an unenumerated key to a credit object is how a host's transport quietly drops
 // things -- see docs/HOST-ADVANCE-OS.md for the three components that have already gone that way.
+// Google Open Buildings v3, CC BY 4.0 -- the building counts of every pack that uses them.
+//
+// AN OBJECT, BECAUSE A STRING IS A CREDIT NOTHING CAN EMIT. ingest-buildings.js recorded
+// `attribution: "(c) Google Open Buildings (Sirko et al. 2021, arXiv:2107.12283)"` -- free text,
+// with no `attribution_required` beside it. packFacts() pushes a credit only where both are
+// present AND the credit is an object, so that layer recorded an acknowledgement in a shape the
+// API could not read, and the API carried a hardcoded copy of its own instead. The paper is kept
+// in `cite`: Google ask for the dataset credit, and the citation is the thing a reader follows.
+const GOOGLE_OPEN_BUILDINGS = {
+  source: "Google Open Buildings",
+  text: "\u00a9 Google Open Buildings",
+  url: "https://sites.research.google/gr/open-buildings/",
+  license: "CC BY 4.0",
+  cite: "Sirko et al. 2021, arXiv:2107.12283",
+};
+
 const OSM_ODBL = {
   source: "OpenStreetMap contributors",
   text: "© OpenStreetMap contributors",
@@ -210,6 +226,7 @@ module.exports = {
   SURVEY_OF_INDIA_ABDB,
   URA_SINGAPORE_MASTER_PLAN,
   OSM_ODBL,
+  GOOGLE_OPEN_BUILDINGS,
   MDB_DEMARCATION,
   GEOBOUNDARIES_GBOPEN,
   GEONAMES_CCBY,
