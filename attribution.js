@@ -125,14 +125,21 @@ const SURVEY_OF_INDIA_ABDB = {
 // `attribution: "(c) Google Open Buildings (Sirko et al. 2021, arXiv:2107.12283)"` -- free text,
 // with no `attribution_required` beside it. packFacts() pushes a credit only where both are
 // present AND the credit is an object, so that layer recorded an acknowledgement in a shape the
-// API could not read, and the API carried a hardcoded copy of its own instead. The paper is kept
-// in `cite`: Google ask for the dataset credit, and the citation is the thing a reader follows.
+// API could not read, and the API carried a hardcoded copy of its own instead.
+//
+// THE PAPER CITATION IS NOT IN HERE, and it was until 1 December 2026. A credit object is served:
+// every key of it goes on the wire inside an `Attribution`, and `cite` is declared nowhere in
+// contracts/openapi/places.v1.yaml -- so the field would have reached hosts undocumented the
+// first time a pack's own Google credit was read, which is exactly what repairing South Africa's
+// loaded packs does. It also made this object differ from the API's BUILDINGS_ATTRIBUTION by one
+// key, and two copies of a credit that differ are what scripts/check-osm-credit.js exists to
+// catch. The citation now sits beside `dataset` and `license` in the layer's provenance, which is
+// where a fact about the source belongs rather than inside the acknowledgement for it.
 const GOOGLE_OPEN_BUILDINGS = {
   source: "Google Open Buildings",
   text: "\u00a9 Google Open Buildings",
   url: "https://sites.research.google/gr/open-buildings/",
   license: "CC BY 4.0",
-  cite: "Sirko et al. 2021, arXiv:2107.12283",
 };
 
 const OSM_ODBL = {

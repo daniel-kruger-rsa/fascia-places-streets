@@ -285,7 +285,21 @@ async function main() {
     // nothing broke, and still a copy that contradicted the credit beside it. A pack already in
     // production keeps the old literal until streets are next ingested.
     license: OSM_ODBL.license,
-    attribution: OSM_ODBL.text,
+    // A SERVED CREDIT, NOT A NOTE ABOUT ONE -- `attribution_required` beside it, and the whole
+    // object rather than its `text`. Until 1 December 2026 this layer recorded the sentence as
+    // free text with no `attribution_required`, and packFacts() emits a credit only where both
+    // keys are present AND the credit is an object. So no pack has ever recorded who supplied
+    // its streets: measured across all four generations that hold the layer, two carried the
+    // bare string and two carried nothing at all.
+    //
+    // ODbL 1.0 clause 4.3 requires the acknowledgement, so this was never optional. It reached
+    // hosts anyway because server.js carried a hardcoded OpenStreetMap constant for the streets
+    // layer -- the identical arrangement that credited Google Open Buildings for Singapore's
+    // OpenStreetMap footprints on 30 November 2026, a false credit produced by an API guessing
+    // at a source. The constant stays as a fallback for packs already loaded; from here the
+    // pack says who supplied it.
+    attribution_required: true,
+    attribution: OSM_ODBL,
     pbf_sha256: await sha256(pbf),
     pbf_bytes: fs.statSync(pbf).size,
     osm_replication_timestamp: replication,
