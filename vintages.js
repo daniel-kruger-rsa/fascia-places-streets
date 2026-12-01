@@ -295,18 +295,75 @@ const URA_MP_2019 = {
   source: "https://data.gov.sg/datasets/d_8594ae9ff96d0c708bc2af633048edfb/view",
 };
 
+// Singapore's locality tier, from the extract that also produced its streets and its buildings.
+//
+// ADDED 1 December 2026, and it was MISSING RATHER THAN DECIDED. The Singapore branch below said
+// LOC was "deliberately absent" because, when that was written, Singapore had no locality tier.
+// It has 1,227 of them, loaded the same day, and ingest-osm-places.js writes a `vintages` block
+// only where this file curates one -- so the layer recorded a top-level `vintage` of 2026-11-29
+// and published nothing, because /v1/places/layers reads `sources[layer].vintages[<adm>]`. Found
+// by scripts/export-localities.sh, which refuses to build a transfer for a tier with no curated
+// vintage; it is the one tool that looks at this from the outside.
+const OSM_PLACES_SG_261129 = {
+  LOC: {
+    vintage: "2026-11-29",
+    vintage_source:
+      "read: osmosis_replication_timestamp in the header of "
+      + "malaysia-singapore-brunei-latest.osm.pbf, sha256 dcdb92af\u2026, cross-checked against "
+      + "this entry by ingest-osm-places.js",
+    superseded_by: "a newer OpenStreetMap extract, which exists continuously",
+    superseded_from: null,
+    note:
+      "The SAME extract as this generation's streets and building footprints, so one download "
+      + "produced all three OSM-derived layers and they cannot disagree about what OpenStreetMap "
+      + "said that day. It is a REGIONAL extract -- Malaysia, Singapore and Brunei in one file -- "
+      + "which is why a Malaysian pack would reuse it rather than download its own.",
+  },
+};
+
+// Singapore's GeoNames snapshot. Missing for the same reason and found at the same time: the ZA
+// pack curates GEONAMES_ZA_260921 and the SG pack curated nothing, so its GN level published a
+// blank vintage for 387 cells that each carry one.
+const GEONAMES_SG_261130 = {
+  GN: {
+    vintage: "2026-11-30",
+    vintage_source:
+      "asserted: the download date of https://download.geonames.org/export/dump/SG.zip, "
+      + "sha256 b94c501a\u2026, 69,050 bytes, retrieved 2026-11-30T17:41:51Z. GeoNames "
+      + "regenerates its country files daily and stamps no version in them, so this is when we "
+      + "took the snapshot and not a date GeoNames published -- accurate to about a day, and the "
+      + "sha256 is what identifies the file exactly",
+    superseded_by: "a newer GeoNames daily dump, which exists continuously",
+    superseded_from: null,
+    note:
+      "A daily snapshot of a continuously-edited gazetteer, the same arrangement as the South "
+      + "African GeoNames layer. 387 populated places, which is what a city-state yields.",
+  },
+};
+
 const SUPERSESSIONS = {
   SG: {
     "sg-mp-2019": {
-      // Three levels, all filled from one file. ADM2, ADM3, ADM4, LOC and ST are deliberately
-      // absent: Singapore has no district or sub-district tier in the Master Plan hierarchy, and
-      // a vintage is a claim about data held here -- writing one for an empty level is how a level
+      // Three official levels, all filled from one file. ADM2, ADM3 and ADM4 are deliberately
+      // absent: Singapore has no district or sub-district tier in the Master Plan hierarchy, and a
+      // vintage is a claim about data held here -- writing one for an empty level is how a level
       // comes to read as present because its metadata does.
+      //
+      // LOC WAS IN THAT LIST UNTIL 1 DECEMBER 2026 AND SHOULD NOT HAVE BEEN. The sentence was
+      // true when written and stopped being true the same day, when 1,227 localities were loaded
+      // from the regional extract. An "absent by design" note is the hardest kind of staleness to
+      // notice, because it reads as a decision rather than as a gap.
+      //
+      // ST is still absent and that IS by design: ingest-streets.js reads the ST vintage out of
+      // the pbf header and writes it itself, so this file pins nothing for a layer whose source
+      // moves daily -- see the comment on OSM_STREETS_261019 and the guard in that ingest.
       polygons_ura_mp: {
         ADM1: { ...URA_MP_2019 },
         MP: { ...URA_MP_2019 },
         SP: { ...URA_MP_2019 },
       },
+      places_osm: OSM_PLACES_SG_261129,
+      points_geonames: GEONAMES_SG_261130,
     },
   },
 
