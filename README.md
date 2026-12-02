@@ -1,11 +1,19 @@
 # Fascia Places — OpenStreetMap methods
 
-How the OpenStreetMap-derived layers of Fascia Places are made. Two so far:
+How the OpenStreetMap-derived layers of Fascia Places are made. Four so far:
 
 - **[Streets](#streets--named-street-pieces-per-sub-place)** — named street pieces, one row per street per sub-place.
 - **[Localities](#localities--the-loc-tier)** — the `LOC` tier: named places that no official layer draws.
+- **[Building counts](#building-counts--counts_buildings-where-the-footprints-are-osms)** — one integer per cell, where a pack's footprints come from OSM rather than from Google.
+- **[Coverage](#coverage--what-a-pack-can-and-cannot-answer)** — ratios describing what a country's data supports, counted from the extract and not stored.
 
-Fascia Places is a geography service for community platforms. Both layers are **derivative
+**The last two were added here on 2 December 2026 and should have been here sooner.** They are
+entry points, required by no other file, so the checker that holds this repository to the private
+one could not see that they were missing — it follows `require("./x")` from the files it already
+knows about. `coverage` had been served for South Africa since 21 October 2026. The method of a
+layer that is being served belongs here before it is served, not six weeks after.
+
+Fascia Places is a geography service for community platforms. All four layers are **derivative
 databases of OpenStreetMap**, licensed under the
 [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). This repository
 publishes the method of producing each derivative from OSM, as section 4.6 of the ODbL provides, so
@@ -24,12 +32,20 @@ already built.
 |---|---|
 | `ingest-streets.js`, `street-name.js` | The streets method. |
 | `ingest-osm-places.js`, `locality-id.js` | The localities method. |
-| `attribution.js` | The credits each layer records, so the API can serve them. Included because `ingest-osm-places.js` requires it, and because the ODbL credit this repository exists to honour is one of the constants in it. |
+| `ingest-buildings-osm.js` | The building-count method, for packs whose footprints come from OSM. |
+| `ingest-coverage.js` | The coverage method: what a country's data can and cannot answer. |
+| `attribution.js` | The credits each layer records, so the API can serve them. Included because `ingest-osm-places.js` and `ingest-buildings-osm.js` require it, and because the ODbL credit this repository exists to honour is one of the constants in it. |
+| `vintages.js` | Which vintage each tier of a pack carries, and how a supersession is recorded. Required by both the streets and localities methods. |
 | `db.js`, `pack-meta.js`, `schema.sql`, `package.json` | Shared plumbing: connection, provenance record, tables. |
 
 `schema.sql` is the whole Places schema, not a trimmed copy, because a trimmed one invites the
-question of what was trimmed. Only the `areas`, `streets` and `pack_meta` tables matter to these
-two methods.
+question of what was trimmed. The tables these four methods touch are `areas`, `streets`,
+`buildings`, `area_stats`, `coverage` and `pack_meta`.
+
+**`ingest-buildings.js` is deliberately absent.** It reads Google Open Buildings, which is CC BY
+4.0: that licence obliges credit and not method, and the layer it produces cites no method in its
+provenance. South Africa's building counts come from there. Singapore's come from OSM, through
+`ingest-buildings-osm.js`, which is why that one is here.
 
 ---
 
@@ -244,6 +260,165 @@ DATABASE_URL=postgres://… PACK_COUNTRY=IN PACK_GENERATION=<generation> \
 Place names are corrected in OpenStreetMap itself, never in this layer. A fix made in OSM appears in
 the next build — with a new id if the feature was deleted and redrawn rather than edited, which is
 what the vintage in the seed exists to keep separable.
+
+---
+
+# Building counts — `counts_buildings` where the footprints are OSM's
+
+One integer per cell: how many building structures stand inside it. **No footprint, no address and
+no tag is stored** — the polygon is read, reduced to a point, used to decide which cell it falls
+in, and discarded. That is the same restraint the Google method applies to Google's data, for the
+same reason: a footprint is the source's to publish, not ours.
+
+A pack whose footprints come from OSM uses this. A pack whose footprints come from Google Open
+Buildings uses `ingest-buildings.js`, which is not in this repository. The two share nothing but
+the word *building*: machine-detected centroids with a confidence score on one side, hand-mapped
+polygons on the other, with different geometry, different licences and different failure modes.
+
+## Inputs
+
+- A Geofabrik extract, named by `BUILDINGS_PBF_URL`. For Singapore this is
+  `malaysia-singapore-brunei-latest.osm.pbf` — **the same file the streets and localities methods
+  already download**, so all three layers share one vintage and one replication timestamp and
+  cannot disagree about what OpenStreetMap said that day.
+- The pack's official cells: rows of `areas` with `kind = 'subplace'` in `PACK_GENERATION`.
+- `osmium` and `curl` on the path. PostGIS for the spatial join.
+
+## Method
+
+`ingest-buildings-osm.js` runs these steps. Rerunning it on the same extract and the same cells
+produces the same counts.
+
+1. **Fetch and fingerprint.** Download to `PACK_CACHE` if not already there, then record the
+   file's sha256 and the `osmosis_replication_timestamp` from its header
+   (`osmium fileinfo -g header.option.osmosis_replication_timestamp`). The pack states which bytes
+   it was built from, not which day it was built.
+
+2. **Filter to buildings.**
+
+   ```
+   osmium tags-filter <extract> wa/building -O -o buildings.osm.pbf
+   ```
+
+   Ways and areas carrying the `building` key.
+
+3. **Export polygons.**
+
+   ```
+   osmium export buildings.osm.pbf -c export.json --geometry-types=polygon \
+     --add-unique-id=type_id -f geojsonseq -O -o buildings.geojsonseq
+   ```
+
+   with `export.json` = `{"attributes": {"type": false, "id": false}, "include_tags": ["building"]}`.
+
+4. **Drop what carries the key but is not a building.** While streaming, skip
+   `building=no` (an explicit negation), `building=roof` and `building=canopy` (a cover with no
+   enclosure — a bus shelter, a fuel-station forecourt). Everything else that carries the key is a
+   structure somebody mapped on the ground. The number skipped is reported, not silently absorbed.
+
+5. **Reduce each polygon to a point**, `ST_PointOnSurface`, which is guaranteed to lie inside the
+   polygon where a centroid is not. The polygon is then gone.
+
+6. **Assign each point to a cell**, `ST_Contains` against the generation's sub-place geometry, and
+   write one row per structure to `buildings` — its id, the cell, its area in m² and the point.
+   The generation's and country's existing rows are deleted first, so a rerun replaces rather than
+   doubles.
+
+7. **Roll up to `area_stats`.** A count per cell, and an explicit `0` for cells where the join
+   found nothing, so "none" and "not measured" are different values rather than the same null.
+
+**`crowding_10m` and `building_candidates` are deliberately not computed here.** The Google method
+derives them: a mean, over structures, of how many other structures sit within ten metres. In a
+high-rise city that measures the spacing of towers and not the crowding of people. They stay null,
+which reads as *not measured*, because that is what is true.
+
+## What the count means
+
+**A building is not a home, and in some countries it is nowhere near one.** Measured from Singapore
+HDB Property Information on 30 November 2026: 10,817 residential blocks hold 1,179,156 dwelling
+units — a mean of 109 per block, and up to 584 in one. A footprint count there counts towers, so
+reading it as a household count is wrong by two orders of magnitude. The count is still true and
+still useful; the pack records what it counts, in `pack_meta`, rather than leaving a reader to
+assume another country's meaning.
+
+## Provenance
+
+`pack_meta.sources->'counts_buildings'` records the extract URL, its sha256, the replication
+timestamp, the footprints read, the cells measured, `geometry_stored: "centroid only
+(ST_PointOnSurface); no footprint, no address, no tag"`, the ODbL credit, and this repository as
+the layer's `method`.
+
+## Running it
+
+```
+BUILDINGS_PBF_URL=https://download.geofabrik.de/asia/malaysia-singapore-brunei-latest.osm.pbf \
+  PACK_GENERATION=<generation> PACK_COUNTRY=<CC> PACK_CACHE=./cache \
+  DATABASE_URL=postgres://… node ingest-buildings-osm.js
+```
+
+`PACK_GENERATION` must be the generation the official cells are in.
+
+---
+
+# Coverage — what a pack can and cannot answer
+
+Five ratios per country, stored in `coverage`, so a host can size a feature from the API instead of
+shipping a country list in its own code. **Nothing about an individual feature is stored: the
+extract is counted, not kept**, and the intermediate files are deleted as the counting goes.
+
+The question came from a host asking twice, deliberately, whether a building can be identified at
+all — separately from whether it carries an entrance reference, a floor count or a house number.
+Conflating those builds a feature that works in one country and is silently absent in another.
+
+## Inputs
+
+- The pack's own `area_stats` and `areas`, for the two measures that describe the pack itself.
+- The OSM extract already cached by the streets method, named by `STREETS_PBF_URL`, for the three
+  measures that describe OpenStreetMap's own completeness. **If it is not cached, those three are
+  skipped with a warning rather than guessed**, and the two pack measures are still written.
+- `osmium` on the path.
+
+## Method
+
+`ingest-coverage.js` writes five measures, upserted per `(country, generation, measure)`:
+
+| measure | counted from | what it is |
+|---|---|---|
+| `buildings_any` | the pack | share of sub-place cells holding at least one structure |
+| `crowding_10m` | the pack | median of the per-cell crowding measure, with p90 in `detail` |
+| `osm_housenumber` | the extract | share of OSM buildings carrying `addr:housenumber` |
+| `osm_levels` | the extract | share of OSM buildings carrying `building:levels` |
+| `osm_entrance_ref` | the extract | share of OSM `entrance` nodes carrying a `ref` |
+
+The three OSM ratios are counted by filtering and then counting what the filter kept:
+
+```
+osmium tags-filter <extract> w/building r/building -O -o buildings.osm.pbf
+osmium fileinfo -e -g data.count.ways buildings.osm.pbf
+```
+
+then filtering that result again for `addr:housenumber` and for `building:levels`, and the same
+pattern with `n/entrance` and `n/ref` for entrances. Each intermediate `.osm.pbf` is removed when
+its count has been read.
+
+Each measure carries a `detail` object with the numerator and denominator, so a ratio can be
+checked rather than believed — `osm_entrance_ref` also carries the note that an entrance picker is
+only worth building where the ratio is high.
+
+## Provenance
+
+`pack_meta.sources->'coverage'` records the country, the measures with their values, and
+`source: "pack measures plus counts from the OSM extract (counted, not stored)"`.
+
+## Running it
+
+```
+COVERAGE_COUNTRY=<CC> PACK_GENERATION=<generation> \
+  STREETS_PBF_URL=<the extract the streets method used> \
+  PACK_CACHE=./cache DATABASE_URL=postgres://… node ingest-coverage.js
+```
+
+Note `COVERAGE_COUNTRY` rather than `PACK_COUNTRY`, which the other methods take.
 
 ---
 
