@@ -282,16 +282,46 @@ const URA_MP_2019 = {
     "read: dataset d_8594ae9ff96d0c708bc2af633048edfb, \"Master Plan 2019 Subzone Boundary "
     + "(No Sea)\", Urban Redevelopment Authority via data.gov.sg; coverageStart 2021-09-10, "
     + "lastUpdatedAt 2025-12-03",
-  superseded_by: "a later Master Plan edition, which URA publishes as a named edition rather than continuously",
+  superseded_by:
+    "Master Plan 2025 exists and publishes no subzone boundary, so for THIS layer 2019 is not "
+    + "superseded. A later subzone edition would supersede it; MP2025's planning-area and region "
+    + "layers do not, because this pack derives those two tiers from the subzone file rather than "
+    + "reading them.",
   superseded_from: null,
   note:
     "URA calls these boundaries indicative and notes that planning boundaries may not coincide "
-    + "with existing developments for some areas. 2019 is the newest edition confirmed to exist on "
-    + "data.gov.sg as of 30 November 2026: collections for 2008, 2014 and 2019 were each read back "
-    + "from the custodian's API, and a 2025 edition appeared in a search result and could not be "
-    + "confirmed. The Singapore Open Data Licence also permits the agency to issue new versions of "
-    + "the licence itself, with continued use counting as acceptance, so the licence version is "
-    + "recorded beside the data.",
+    + "with existing developments for some areas. 2019 IS THE NEWEST SUBZONE EDITION PUBLISHED, "
+    + "measured 2 December 2026 against the custodian's own catalogue rather than inferred from a "
+    + "search: all 5,611 datasets were read from api-production.data.gov.sg/v2, and the subzone "
+    + "boundary editions are 1998, 2008, 2014 and 2019. Master Plan 2025 is real -- 54 datasets, "
+    + "including Planning Area Boundary (No Sea) and Region Boundary (No Sea) -- and it publishes "
+    + "no subzone layer. This note said a 2025 edition \"appeared in a search result and could "
+    + "not be confirmed\" until that measurement; the uncertainty was real and is now resolved in "
+    + "both directions. The Singapore Open Data Licence also permits the agency to issue new "
+    + "versions of the licence itself, with continued use counting as acceptance, so the licence "
+    + "version is recorded beside the data.",
+  // WHAT BEING A 2019 CELL LAYER COSTS, measured rather than asserted. MP2025's 55 planning areas
+  // carry the identical codes, names and region assignments as the 55 this pack dissolves from the
+  // 2019 subzones, and the median boundary moved 0.00%; 3 of 55 moved by more than 1%. But 12.13
+  // km2 of the land MP2025 delineates is covered by NO 2019 subzone -- 1.52% of its 796.9 km2 --
+  // concentrated in Changi Bay (9.66), Changi (1.89), Western Islands (0.37) and Pasir Ris (0.16),
+  // which is reclamation. A coordinate there resolves to no cell, and `/v1/places/point` returns
+  // nothing for it.
+  //
+  // NOT SERVED, AND SAYING SO RATHER THAN IMPLYING OTHERWISE. packFacts() publishes four named
+  // keys, so this measurement reaches `pack-facts` through the restricted key and reaches no host.
+  // The endpoint that should carry it is /v1/places/coverage, whose measures come from the
+  // `coverage` table -- and that table can only be computed where the MP2025 reference file is,
+  // with no verb in stats-entry.sh to carry its rows to the box. Closing that is a transfer verb,
+  // not a measurement.
+  cells_uncovered_vs_mp2025_km2: 12.13,
+  cells_uncovered_vs_mp2025_share: 0.0152,
+  cells_uncovered_vs_mp2025_measured_on: "2026-12-02",
+  cells_uncovered_vs_mp2025_method:
+    "ST_Difference of MP2025's 55 planning areas (dataset d_2cc750190544007400b2cfd5d7f53209, "
+    + "G_MP25_PLNG_AREA_NO_SEA_PL) against ST_Union of this generation's 332 subzones, area on "
+    + "::geography. Like-for-like between two no-sea editions; not a claim that the difference is "
+    + "all dry land.",
   source: "https://data.gov.sg/datasets/d_8594ae9ff96d0c708bc2af633048edfb/view",
 };
 
