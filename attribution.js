@@ -96,11 +96,22 @@ const URA_SINGAPORE_MASTER_PLAN = {
   license: "Singapore Open Data Licence version 1.0: use, modify and adapt, including derived analyses, commercially or non-commercially; acknowledgement required",
 };
 
+// REDISTRIBUTION IS NAMED IN THE LICENCE STRING FROM 2 DECEMBER 2026, and it is their word
+// rather than our summary. Their 15 October permission said "no alteration or modification"; the
+// reply to the derived-counts letter says "no prior permission is required for undertaking such
+// analysis provided the geometry of the ABDB dataset is not altered, modified or redistributed in
+// any form". Redistribution is the half that governs us, because the reading we applied in their
+// favour on 15 October -- nothing geometric derived from the ABDB leaves the service -- is now the
+// reading their own words require rather than a courtesy of ours.
+//
+// `source` and `text` are unchanged and pinned in scripts/check-credit-strings-pins.js. `license`
+// is not pinned and IS served, so this moves the wire for an India response -- and India is not in
+// production, so no host has read either version.
 const SURVEY_OF_INDIA_ABDB = {
   source: "Survey of India",
   text: "© Survey of India, Administrative Boundary Database",
   url: "https://surveyofindia.gov.in/pages/administrative-boundary-data-base-abdb-",
-  license: "Permission confirmed 2026-10-15/16: no alteration, acknowledgement required, NGP 2022",
+  license: "Permission confirmed 2026-10-15/16 and 2026-12-02: analysis permitted without prior permission; no alteration, modification or redistribution of the geometry; acknowledgement required; NGP 2022",
 };
 
 // OpenStreetMap contributors, ODbL 1.0 -- the locality (`LOC`) tier of the India pack.
