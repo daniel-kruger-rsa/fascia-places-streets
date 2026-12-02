@@ -18,6 +18,7 @@ const crypto = require("crypto");
 const readline = require("readline");
 const { execFileSync } = require("child_process");
 const { connect } = require("./db");
+const { assertCountryMatchesGeneration } = require("./country-guard");
 const { recordSource } = require("./pack-meta");
 const { normaliseStreetName } = require("./street-name");
 const { vintagesFor } = require("./vintages");
@@ -114,6 +115,7 @@ async function loadWays(client, seqPath) {
 
 async function main() {
   const client = await connect(process.env.DATABASE_URL);
+  await assertCountryMatchesGeneration(client, country, generation);
   await client.query(fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"));
   const sp = await client.query("SELECT count(*)::int AS n FROM areas WHERE generation = $1 AND kind = 'subplace'", [generation]);
   if (!sp.rows[0].n) throw new Error(`no subplaces in generation ${generation}: run the subplace ingest first`);

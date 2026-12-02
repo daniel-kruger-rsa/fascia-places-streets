@@ -33,6 +33,7 @@ const crypto = require("crypto");
 const readline = require("readline");
 const { execFileSync } = require("child_process");
 const { connect } = require("./db");
+const { assertCountryMatchesGeneration } = require("./country-guard");
 const { recordSource } = require("./pack-meta");
 const { localityId, localitySeed } = require("./locality-id");
 const { OSM_ODBL } = require("./attribution");
@@ -333,6 +334,7 @@ async function main() {
   );
 
   const client = await connect(process.env.DATABASE_URL);
+  await assertCountryMatchesGeneration(client, country, generation);
   await client.query(fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"));
   await client.query("SET statement_timeout = '2h'");
   try {

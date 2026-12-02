@@ -36,6 +36,7 @@ const path = require("path");
 const { execFileSync } = require("child_process");
 const readline = require("readline");
 const { connect } = require("./db");
+const { assertCountryMatchesGeneration } = require("./country-guard");
 const { recordSource } = require("./pack-meta");
 const { OSM_ODBL } = require("./attribution");
 
@@ -152,6 +153,7 @@ async function main() {
   );
 
   const client = await connect(process.env.DATABASE_URL);
+  await assertCountryMatchesGeneration(client, country, generation);
   try {
     await client.query(fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"));
     await client.query("BEGIN");
