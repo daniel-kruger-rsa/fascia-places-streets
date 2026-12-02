@@ -299,29 +299,25 @@ const URA_MP_2019 = {
     + "not be confirmed\" until that measurement; the uncertainty was real and is now resolved in "
     + "both directions. The Singapore Open Data Licence also permits the agency to issue new "
     + "versions of the licence itself, with continued use counting as acceptance, so the licence "
-    + "version is recorded beside the data.",
-  // WHAT BEING A 2019 CELL LAYER COSTS, measured rather than asserted. MP2025's 55 planning areas
-  // carry the identical codes, names and region assignments as the 55 this pack dissolves from the
-  // 2019 subzones, and the median boundary moved 0.00%; 3 of 55 moved by more than 1%. But 12.13
-  // km2 of the land MP2025 delineates is covered by NO 2019 subzone -- 1.52% of its 796.9 km2 --
-  // concentrated in Changi Bay (9.66), Changi (1.89), Western Islands (0.37) and Pasir Ris (0.16),
-  // which is reclamation. A coordinate there resolves to no cell, and `/v1/places/point` returns
-  // nothing for it.
+    + "version is recorded beside the data. WHAT THIS COSTS, measured the same day: MP2025's 55 "
+    + "planning areas carry the identical codes, names and region assignments as the 55 this pack "
+    + "dissolves from its 2019 subzones, and the median boundary moved 0.00%, but 12.13 km2 of the "
+    + "land MP2025 delineates is covered by no 2019 subzone -- 1.52% of its 796.9 km2, at Changi "
+    + "Bay 9.66, Changi 1.89, Western Islands 0.37 and Pasir Ris 0.16, which is reclamation. A "
+    + "coordinate in it resolves to no cell. Measured as ST_Difference of MP2025's planning areas "
+    + "(d_2cc750190544007400b2cfd5d7f53209) against ST_Union of this generation's subzones, on "
+    + "::geography; like-for-like between two no-sea editions, and not a claim that the difference "
+    + "is all dry land.",
+  // THE MEASUREMENT LIVES IN THE NOTE BECAUSE NOTHING ELSE HERE SURVIVES. packVintagesFor()
+  // projects every entry onto six keys -- vintage, vintage_source, superseded_by, superseded_from,
+  // supersession_note, supersession_source -- and silently drops the rest. Five
+  // `cells_uncovered_vs_mp2025_*` keys were added here on 2 December 2026 and were thrown away on
+  // the way out, while the commit that added them recorded that they reached `pack_meta`. They did
+  // not. Found by generating the payload from this module instead of trusting the claim.
   //
-  // NOT SERVED, AND SAYING SO RATHER THAN IMPLYING OTHERWISE. packFacts() publishes four named
-  // keys, so this measurement reaches `pack-facts` through the restricted key and reaches no host.
-  // The endpoint that should carry it is /v1/places/coverage, whose measures come from the
-  // `coverage` table -- and that table can only be computed where the MP2025 reference file is,
-  // with no verb in stats-entry.sh to carry its rows to the box. Closing that is a transfer verb,
-  // not a measurement.
-  cells_uncovered_vs_mp2025_km2: 12.13,
-  cells_uncovered_vs_mp2025_share: 0.0152,
-  cells_uncovered_vs_mp2025_measured_on: "2026-12-02",
-  cells_uncovered_vs_mp2025_method:
-    "ST_Difference of MP2025's 55 planning areas (dataset d_2cc750190544007400b2cfd5d7f53209, "
-    + "G_MP25_PLNG_AREA_NO_SEA_PL) against ST_Union of this generation's 332 subzones, area on "
-    + "::geography. Like-for-like between two no-sea editions; not a claim that the difference is "
-    + "all dry land.",
+  // A FIELD THAT CANNOT ARRIVE IS WORSE THAN NO FIELD, because it reads in the source as though
+  // the fact is carried. If a seventh key is ever genuinely needed here, add it to the projection
+  // in packVintagesFor and to this comment, in that order.
   source: "https://data.gov.sg/datasets/d_8594ae9ff96d0c708bc2af633048edfb/view",
 };
 
