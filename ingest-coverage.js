@@ -11,10 +11,20 @@ const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const { connect } = require("./db");
+const { assertCountryMatchesGeneration } = require("./country-guard");
 const { recordSource } = require("./pack-meta");
 
 const generation = process.env.PACK_GENERATION || "mdb-zaf-2020";
-const country = (process.env.COVERAGE_COUNTRY || "ZA").toUpperCase();
+// THE VARIABLE THIS READ COULD NOT REACH IT. `COVERAGE_COUNTRY` appeared in exactly one place in
+// the repository -- the line below -- and in no compose passthrough, so a shell setting it was
+// dropped at the container boundary and this ingest fell back to its hardcoded `ZA`. It was
+// unreachable configuration: this ingest could never have been run for any country but South
+// Africa, and the `coverage` layer a host reads to size a feature existed for one country
+// because no other country could be asked for.
+// Compose passes `PACK_COUNTRY`, which every other ingest reads, so that is what this reads now.
+// The old name still works for a direct `node` invocation, which is how a workstation runs this,
+// and is kept for that rather than for symmetry.
+const country = (process.env.PACK_COUNTRY || process.env.COVERAGE_COUNTRY || "ZA").toUpperCase();
 const cacheDir = process.env.PACK_CACHE || "/packs/cache";
 const PBF_URL = process.env.STREETS_PBF_URL || "https://download.geofabrik.de/africa/south-africa-latest.osm.pbf";
 
@@ -47,6 +57,7 @@ async function put(client, measure, value, detail) {
 
 async function main() {
   const client = await connect(process.env.DATABASE_URL);
+  await assertCountryMatchesGeneration(client, country, generation);
   await client.query(fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"));
 
   // 1. Identity: what the pack already knows about structures per cell.
