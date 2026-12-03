@@ -90,6 +90,22 @@ function replicationTimestamp(pbf) {
   }
 }
 
+// The curated pin says which extract this generation may hold; the read timestamp says which one
+// is on disk. One fact with two copies is this repo's recurring defect, so the second copy earns
+// its keep by being a check. Silent where either side is absent: a generation with no pin is the
+// normal case for a pack built from `latest`, and an extract with no header timestamp cannot be
+// checked against anything.
+function assertExtractMatchesPin(curatedSt, streetVintage) {
+  if (!curatedSt || !curatedSt.vintage || !streetVintage) return;
+  if (curatedSt.vintage === streetVintage) return;
+  throw new Error(
+    `vintages.js pins ${country}/${generation} lines_streets to the ${curatedSt.vintage} `
+    + `extract and this one is ${streetVintage}. Either STREETS_PBF_URL points at the wrong `
+    + "extract or vintages.js has not been updated for a new one. Do not load a streets layer "
+    + "whose published vintage describes a different download.",
+  );
+}
+
 async function insertBatch(client, rows) {
   await client.query(
     `INSERT INTO streets_src (osm_id, name, norm_name, highway, geom)
@@ -139,6 +155,23 @@ async function main() {
   fs.mkdirSync(cacheDir, { recursive: true });
   const pbf = path.join(cacheDir, path.basename(new URL(PBF_URL).pathname));
   download(PBF_URL, pbf);
+
+  // CROSS-CHECK THE EXTRACT BEFORE DOING ANY WORK WITH IT, and this ran at the END until
+  // 3 December 2026 -- after the transaction that rewrites the generation's streets had already
+  // COMMITTED. So the one disagreement it exists to catch, a re-ingest against an extract other
+  // than the pinned one, threw its error having already replaced every streets row for the
+  // generation with the wrong extract's and leaving pack_meta still publishing the old vintage.
+  // The refusal was correct and arrived after the damage. The timestamp comes out of the pbf
+  // header, which is readable the moment the file is on disk, so there was never a reason to
+  // wait: it now fails in about a second, before osmium is invoked and before anything is
+  // written. Found while loading Zimbabwe's streets, which is the first pack pinned from the
+  // start and therefore the first one where this check could fire at all.
+  const replication = replicationTimestamp(pbf);
+  const curatedSt = (vintagesFor(country, generation, "lines_streets") || {}).ST || null;
+  const streetVintage = replication && /^\d{4}-\d{2}-\d{2}/.test(replication)
+    ? replication.slice(0, 10)
+    : null;
+  assertExtractMatchesPin(curatedSt, streetVintage);
   const highwaysPbf = path.join(cacheDir, "streets-highways.osm.pbf");
   const seqPath = path.join(cacheDir, "streets.geojsonseq");
   const configPath = path.join(cacheDir, "streets-export.json");
@@ -265,28 +298,9 @@ async function main() {
   // Same defect as the LOC tier's, found the same day and fixed the same way: that endpoint
   // reads `sources[<layer>].vintages[<adm>]`, so the fact has to be written in that shape too.
   //
-  // No date is pinned in vintages.js for this layer and that is deliberate -- STREETS_PBF_URL
-  // defaults to Geofabrik's `latest`, which moves daily, so there is nothing to pin and nothing
-  // to cross-check against. The read timestamp is the only honest answer, and a pack built from
-  // an extract whose header carries none gets no vintage rather than an invented one.
-  const replication = replicationTimestamp(pbf);
-  const curatedSt = (vintagesFor(country, generation, "lines_streets") || {}).ST || null;
-  const streetVintage = replication && /^\d{4}-\d{2}-\d{2}/.test(replication)
-    ? replication.slice(0, 10)
-    : null;
-  // The curated copy pins which extract this generation may hold; this one was read out of the
-  // pbf header. Same arrangement as the locality tier, and for the same reason: one fact with
-  // two copies is this repo's recurring defect, so the second copy earns its keep by being a
-  // check. A re-ingest against a different extract stops here rather than moving a live layer's
-  // meaning while /v1/places/layers goes on reporting the old date.
-  if (curatedSt && curatedSt.vintage && streetVintage && curatedSt.vintage !== streetVintage) {
-    throw new Error(
-      `vintages.js pins ${country}/${generation} lines_streets to the ${curatedSt.vintage} `
-      + `extract and this one is ${streetVintage}. Either STREETS_PBF_URL points at the wrong `
-      + "extract or vintages.js has not been updated for a new one. Do not load a streets layer "
-      + "whose published vintage describes a different download.",
-    );
-  }
+  // A pack built from an extract whose header carries no timestamp gets no vintage rather than
+  // an invented one. Where a pin exists it was cross-checked against this read immediately after
+  // the download -- see assertExtractMatchesPin, called from main() before any osmium run.
   await recordSource(client, country, generation, "lines_streets", {
     ...(streetVintage
       ? {

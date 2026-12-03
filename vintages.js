@@ -171,6 +171,27 @@ const OSM_STREETS_LATEST_260921 = {
   },
 };
 
+// Zimbabwe's streets, 3 December 2026. Pinned from the start rather than retrofitted, which is
+// the one thing South Africa's two streets entries above could not be: `mdb-zaf-2020` was built
+// from `-latest`, that URL has since moved, and its own vintage_source has to say that the
+// pack_meta record is the only remaining evidence of which extract it was.
+const OSM_STREETS_ZW_261201 = {
+  ST: {
+    vintage: "2026-12-01",
+    vintage_source:
+      "read: osmosis_replication_timestamp 2026-12-01T20:58:13Z recorded by ingest-streets.js "
+      + "from the header of zimbabwe-261201.osm.pbf, sha256 424bf465…, 182,425,906 bytes",
+    superseded_by: "a newer OpenStreetMap extract, which exists continuously",
+    superseded_from: null,
+    note:
+      "Zimbabwe's 1,961 wards tile the country exactly -- province union minus ward union is "
+      + "0 km², all three levels measuring 390,773 km² -- so the 3,516 ways this run dropped "
+      + "for falling outside every cell are across a land border rather than in a gap this "
+      + "pack cannot describe. 8,800 streets over 782 wards; 14,745 km of 251,181 km of road "
+      + "carries a name.",
+  },
+};
+
 // GeoNames, and this one is ASSERTED rather than read, which the field says out loud.
 //
 // It was left blank on 29 October 2026 with a paragraph arguing the blank was correct, on the
@@ -418,6 +439,17 @@ const SUPERSESSIONS = {
         SP: { ...SOI_ABDB_2025 },
       },
       places_osm: OSM_PLACES_IN_260101,
+    },
+  },
+  // ZIMBABWE, and only the streets layer. `polygons_adm` is deliberately absent: its year is
+  // read from the custodian's own `valid_on` by ingest-cod.js, and no redelimitation has been
+  // read here, so a curated supersession would be a guess wearing a fact's clothes. This entry
+  // exists for the other reason a vintage is curated -- ingest-streets.js compares the pin
+  // against the timestamp it reads from the pbf header and REFUSES on disagreement, so a
+  // re-ingest cannot move a live layer's meaning while /v1/places/layers reports the old date.
+  ZW: {
+    "zimstat-zwe-2018": {
+      lines_streets: OSM_STREETS_ZW_261201,
     },
   },
   ZA: {
