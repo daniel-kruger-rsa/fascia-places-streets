@@ -175,6 +175,29 @@ const OSM_STREETS_LATEST_260921 = {
 // the one thing South Africa's two streets entries above could not be: `mdb-zaf-2020` was built
 // from `-latest`, that URL has since moved, and its own vintage_source has to say that the
 // pack_meta record is the only remaining evidence of which extract it was.
+// Zimbabwe's locality tier, 3 December 2026. THE SAME EXTRACT AS ITS STREETS LAYER, byte for
+// byte -- both carry sha256 424bf465… and replication 2026-12-01T20:58:13Z -- so one download
+// produced both OSM-derived layers and they cannot disagree about what OpenStreetMap said that
+// day. Same arrangement as ZA's stats-sa-2022, and worth stating because the alternative
+// happened: mdb-zaf-2020's streets came from an extract four weeks older than its sibling's.
+const OSM_PLACES_ZW_261201 = {
+  LOC: {
+    vintage: "2026-12-01",
+    vintage_source:
+      "read: osmosis_replication_timestamp 2026-12-01T20:58:13Z recorded by "
+      + "ingest-osm-places.js from the header of zimbabwe-261201.osm.pbf, sha256 424bf465…",
+    superseded_by: "a newer OpenStreetMap extract, which exists continuously",
+    superseded_from: null,
+    note:
+      "952 localities, 951 of them parented to a WARD -- the first pack whose floor cell is not "
+      + "called subplace, so the first to prove the parent chain follows the declared floor "
+      + "rather than a hardcoded list. Built on a 250 m coverage tolerance rather than the 2000 m "
+      + "default, because this extract is the whole country and the wards tile it exactly, so a "
+      + "locality outside every cell is outside Zimbabwe: at 2000 m the pack held 28 foreign "
+      + "settlements as parentless cells, and at 250 m it holds one, 80 m out on the Zambezi.",
+  },
+};
+
 const OSM_STREETS_ZW_261201 = {
   ST: {
     vintage: "2026-12-01",
@@ -450,6 +473,7 @@ const SUPERSESSIONS = {
   ZW: {
     "zimstat-zwe-2018": {
       lines_streets: OSM_STREETS_ZW_261201,
+      places_osm: OSM_PLACES_ZW_261201,
     },
   },
   ZA: {

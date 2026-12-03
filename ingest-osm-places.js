@@ -90,8 +90,35 @@ const PLACE_KINDS = [
 // locality with no parent carries no parent chain, only a point. Measured in metres from the
 // nearest official polygon; `off` ingests the whole extract deliberately. See the long note at
 // the filter itself for why it is a distance and not a boundary.
+//
+// 2000 m IS A DEFAULT FOR A REGION EXTRACT, AND NOT EVERY PACK HAS ONE. The figure was measured
+// against India, where Geofabrik publishes no Maharashtra extract so the tier is built from
+// `western-zone` -- three states against an official layer covering one. There the distance
+// cleanly separates out-of-state ground: 65 of 4,837 out-of-coverage cells lie within 2 km and
+// 4,121 lie beyond 20 km.
+//
+// Zimbabwe has no such mismatch. Its extract IS the country and its 1,961 wards tile that
+// country exactly -- province union minus ward union is 0 km² -- so a locality outside every
+// cell is outside the COUNTRY, and 2 km of tolerance admitted 28 foreign settlements as
+// parentless cells: Aldeia Chuchamano and Chicualacuala in Mozambique, Luangwa and Chiawa in
+// Zambia, Jackalas 1 and Mashatu Tent Camp in Botswana, Madimbo in South Africa. That is the
+// exact failure the filter exists to prevent, produced by the filter's own tolerance.
+//
+// So the tolerance is per country, because what it is FOR differs per country. 250 m for
+// Zimbabwe absorbs genuine boundary imprecision on the Zambezi, where the border is a river
+// and an OSM point can sit either side of a 2018 line -- `Batoka Gorge (site of proposed dam)`
+// is 80 m out and plausibly Zimbabwean -- while every cell beyond it carried a plainly foreign
+// name. Decided 3 December 2026 on that measurement.
+//
+// A COUNTRY NOT LISTED KEEPS 2000, deliberately: South Africa and India are both loaded and
+// served on that figure, and changing a served pack's contents is not a side effect a comment
+// about Zimbabwe gets to have. PLACES_COVERAGE_SLACK_M still overrides either way, which is how
+// the two were compared.
+const SLACK_DEFAULT_M = 2000;
+const SLACK_BY_COUNTRY = { ZW: 250 };
 const SLACK_RAW = process.env.PLACES_COVERAGE_SLACK_M;
-const slackM = SLACK_RAW === "off" ? null : Number(SLACK_RAW === undefined ? 2000 : SLACK_RAW);
+const slackDefault = SLACK_BY_COUNTRY[country] === undefined ? SLACK_DEFAULT_M : SLACK_BY_COUNTRY[country];
+const slackM = SLACK_RAW === "off" ? null : Number(SLACK_RAW === undefined ? slackDefault : SLACK_RAW);
 if (slackM !== null && !(Number.isFinite(slackM) && slackM >= 0)) {
   console.error(`PLACES_COVERAGE_SLACK_M must be a non-negative number of metres, or "off"; got ${SLACK_RAW}`);
   process.exit(1);
