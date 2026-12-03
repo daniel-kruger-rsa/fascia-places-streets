@@ -39,6 +39,7 @@ const { connect } = require("./db");
 const { assertCountryMatchesGeneration } = require("./country-guard");
 const { recordSource } = require("./pack-meta");
 const { OSM_ODBL } = require("./attribution");
+const { floorKind } = require("./cell-tier");
 
 const generation = process.env.PACK_GENERATION;
 const country = (process.env.PACK_COUNTRY || "SG").toUpperCase();
@@ -179,11 +180,18 @@ async function main() {
 
     // Subdivided cells, for the same reason the streets ingest subdivides: a point-in-polygon
     // against a few hundred large polygons is slow, and against their pieces is not.
+    //
+    // THE FLOOR CELL KIND IS DECLARED, in cell-tier.js, and was the literal `'subplace'` twice in
+    // this file until 3 December 2026. A building count is attributed to a cell, so the kind has
+    // to be the pack's own floor: run against `subplace` on a Zimbabwean pack this would have
+    // matched no cell, inserted every building with a null area_id, and then reported zero
+    // buildings per cell -- a measured zero, which is the one value a host is told to trust.
+    const floor = floorKind(country, generation);
     await client.query(
       `CREATE TEMP TABLE sp_parts AS
        SELECT area_id, ST_Subdivide(geom, 255) AS geom
-         FROM areas WHERE generation = $1 AND country = $2 AND kind = 'subplace' AND geom IS NOT NULL`,
-      [generation, country],
+         FROM areas WHERE generation = $1 AND country = $2 AND kind = $3 AND geom IS NOT NULL`,
+      [generation, country, floor],
     );
     await client.query("CREATE INDEX ON sp_parts USING GIST (geom)");
     await client.query("ANALYZE sp_parts");
@@ -224,8 +232,8 @@ async function main() {
       `UPDATE area_stats s SET buildings = 0
         WHERE s.generation = $1 AND s.buildings IS NULL
           AND EXISTS (SELECT 1 FROM areas a WHERE a.area_id = s.area_id AND a.generation = $1
-                        AND a.country = $2 AND a.kind = 'subplace')`,
-      [generation, country],
+                        AND a.country = $2 AND a.kind = $3)`,
+      [generation, country, floor],
     );
 
     await recordSource(client, country, generation, "counts_buildings", {

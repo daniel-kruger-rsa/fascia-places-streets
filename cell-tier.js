@@ -1,0 +1,164 @@
+// WHICH KIND IS A PACK'S FLOOR -- the finest official cell, the one streets are identified
+// within, buildings are counted into and coverage is measured over.
+//
+// WHY THIS FILE EXISTS. Until 3 December 2026 the answer was the string `'subplace'`, written as
+// a literal in 17 files, four of them published ODbL method files. That worked for exactly as
+// long as every pack's floor happened to be a South African sub-place, and it had already
+// stopped being true twice:
+//
+//   Singapore  loaded its Master Plan Subzones AS `subplace` -- 332 of them -- because that is
+//              what the code demanded. A Master Plan Subzone is not a sub-place; the pack says
+//              it is, so that ingest-streets.js would run.
+//   Zimbabwe   has no sub-place tier at all. Its finest cell is a ward, and that is not a
+//              preference: geoBoundaries 404s ZWE ADM4 and ADM5 in all three releases, the
+//              authoritative OCHA COD states its own structure as three levels, and HDX
+//              publishes no enumeration-area dataset for the country. The ward IS the floor.
+//
+// THE DEFECT IS ONE WORD DOING TWO JOBS. `subplace` is simultaneously a South African
+// custodian's tier name and this repository's name for a ROLE. Conflating the two forces every
+// new country to either lie about its tiers or edit the published method.
+//
+// WHAT THE STANDARDS DO, read on 3 December 2026 and written up in docs/DESIGN-zw-pack.md:
+//
+//   · ADM depth is not a semantic. ADM3 is a ward in Zimbabwe and a municipality in South
+//     Africa. OCHA's COD-AB carries P-codes and the full hierarchy at every level and makes no
+//     claim that level n means the same thing anywhere else; geoBoundaries publishes
+//     `boundaryCanonical` ("Province", "District", "Ward") beside each layer for this reason.
+//   · A floor is chosen by MEASURED SIZE, not by tier name. Eurostat's NUTS sets population
+//     bands per level with LAU as the municipal floor; UK census Output Areas merge below 100
+//     persons and split above 625. The level a floor lands on differs by country by design.
+//
+// So the custodian's word stays in `kind`, and the role is declared here.
+//
+// DECLARED, NOT DERIVED, and that is the whole reason this is a table rather than a query. Every
+// plausible derivation is wrong on data this repository already holds:
+//
+//   "the kind with the most cells"     ZA's `locality` tier has 9,215 rows against subplace's
+//                                      24,743 -- but India's has 34,424 against 44,262, and a
+//                                      country whose OSM coverage outruns its census would
+//                                      silently move its own floor between ingests.
+//   "the kind with no children"        `locality` has no children and is not official: it is
+//                                      named by OpenStreetMap, by no government. A floor that
+//                                      can drift to an unofficial tier is worse than a literal.
+//   "the finest ADM level held"        Singapore's three tiers are loaded as province/mainplace/
+//                                      subplace, so this returns the fudge rather than exposing
+//                                      it.
+//
+// A floor is a judgement about what a pack is FOR. It gets written down.
+"use strict";
+
+// Keyed by country, overridable per generation below. The value is a `kind` as it appears in
+// `areas.kind` and in the API's KIND_ADM vocabulary.
+const FLOOR_BY_COUNTRY = {
+  // South Africa's census sub-place, which is where this whole vocabulary came from. 24,743 of
+  // them in stats-sa-2022.
+  ZA: "subplace",
+  // India: Survey of India's Administrative Boundary Database village/town polygons, loaded as
+  // `subplace`. Unlike Singapore's this is not a fudge -- an ABDB village IS the finest official
+  // cell -- but it is still a South African word for an Indian tier, and it is here so that the
+  // day it gets its own kind name this is the one line that changes.
+  IN: "subplace",
+  // SINGAPORE, AND THIS ENTRY IS AN ADMISSION. The Master Plan 2019 Subzone is loaded as
+  // `subplace` because ingest-streets.js demanded the word. Declaring it here does not fix that
+  // -- the rows still say `subplace` and a host still reads `SP` -- it makes the fudge visible
+  // in one place instead of implied across four method files. Retiring it means reloading
+  // Singapore's three tiers under their own names, which changes every Singapore area_id, and
+  // Singapore is served to a host in test mode. So it is a host note and a migration, not a
+  // line in this table, and it is NOT done here. See docs/DESIGN-sg-pack.md.
+  SG: "subplace",
+  // Zimbabwe: the ward, at ADM3, straight from the custodian. The first pack whose floor is not
+  // called `subplace`, which is why this file exists.
+  ZW: "ward",
+};
+
+// Per-generation overrides, for the case a country's two packs disagree -- a cutover where the
+// new release moves the floor. Empty today, and kept rather than dropped because the lookup
+// order is the point: a generation is a vintage of a pack, and a pack's floor can move between
+// vintages without the country changing its mind about anything.
+const FLOOR_BY_GENERATION = {
+  // "ZA/stats-sa-2022": "subplace",
+};
+
+// NO DEFAULT. A country missing from the table gets a refusal naming the decision, because the
+// default would be `subplace` and silently assuming `subplace` is the entire defect this file
+// was written to remove. The refusal costs one line in this table; the default cost Singapore
+// 332 mislabelled cells and Zimbabwe a blocked layer.
+function floorKind(country, generation) {
+  const c = String(country || "").toUpperCase();
+  const byGen = FLOOR_BY_GENERATION[`${c}/${generation}`];
+  if (byGen) return byGen;
+  const byCountry = FLOOR_BY_COUNTRY[c];
+  if (byCountry) return byCountry;
+  throw new Error(
+    `no floor cell kind declared for country ${c} (generation ${generation}).\n`
+      + "  Add it to FLOOR_BY_COUNTRY in cell-tier.js: the `kind` of the pack's finest OFFICIAL\n"
+      + "  cell, which is the one streets are identified within and buildings are counted into.\n"
+      + "  Read it off the custodian's own tiers rather than assuming `subplace`, and do not\n"
+      + "  choose an OpenStreetMap-derived tier -- `locality` is named by no government.",
+  );
+}
+
+// The runtime guard every consumer runs before it does any work. It replaces four copies of
+// "SELECT count(*) ... kind = 'subplace'" whose error message named the wrong fix for three of
+// the four countries here: `run the subplace ingest first` is not advice a Zimbabwean pack can
+// act on, because there is no subplace ingest that would do anything for it.
+async function assertFloorLoaded(client, country, generation) {
+  const kind = floorKind(country, generation);
+  const { rows } = await client.query(
+    "SELECT count(*)::int AS n FROM areas WHERE generation = $1 AND country = $2 AND kind = $3",
+    [generation, country, kind],
+  );
+  if (!rows[0].n) {
+    // The kinds actually present, in the message. An operator who ran the wrong boundary ingest
+    // needs to see what IS there, and a count of zero on its own sends them to look for a
+    // missing file when the real answer is usually a mistyped generation.
+    const { rows: held } = await client.query(
+      "SELECT kind, count(*)::int AS n FROM areas WHERE generation = $1 AND country = $2 GROUP BY kind ORDER BY kind",
+      [generation, country],
+    );
+    let diagnosis;
+    if (held.length) {
+      diagnosis = `  It holds: ${held.map((r) => `${r.kind}=${r.n}`).join(", ")}.\n`;
+    } else {
+      // NOTHING AT ALL FOR THIS COUNTRY, which is the commoner mistake and the one the message
+      // used to handle worst: it said "if the kinds above look like another country's pack" with
+      // no kinds above, because the query that produced them was filtered to the country that
+      // has none. What an operator needs here is who DOES own this generation -- that is what
+      // distinguishes a mistyped PACK_GENERATION from a boundary layer that was never loaded,
+      // and those two have opposite fixes.
+      const { rows: others } = await client.query(
+        "SELECT country, count(*)::int AS n FROM areas WHERE generation = $1 GROUP BY country ORDER BY country",
+        [generation],
+      );
+      diagnosis = others.length
+        ? `  It holds no ${country} cells at all. Generation '${generation}' holds cells for `
+          + `${others.map((r) => `${r.country}=${r.n}`).join(", ")}, so PACK_COUNTRY and\n`
+          + "  PACK_GENERATION do not name the same pack -- fix the pair rather than loading into it.\n"
+        : `  Generation '${generation}' is empty for every country, so no boundary layer has been\n`
+          + "  loaded into it yet.\n";
+    }
+    throw new Error(
+      `${country}/${generation} holds no '${kind}' cells, which is this pack's floor.\n`
+        + diagnosis
+        + "  The boundary ingest that supplies a floor is ingest-cod.js, ingest-subplace.js,\n"
+        + "  ingest-ura.js or ingest-soi.js, depending on the country.",
+    );
+  }
+  return { kind, count: rows[0].n };
+}
+
+// The parent chain for an unofficial cell, finest first, with this pack's floor at the front.
+//
+// WHY A FUNCTION AND NOT A CONSTANT. ingest-osm-places.js carried the chain
+// ["subplace", "subdistrict", "municipality", "district", "province"] -- and `ward` is not in
+// it. Zimbabwe's localities would have parented to a DISTRICT, two tiers above where they
+// belong, silently, with every locality reported under the wrong cell. Putting the declared
+// floor at the front fixes that for any country without anyone having to remember to extend a
+// list, and it is a no-op for the three countries whose floor is already first.
+const COARSER_PARENTS = ["subplace", "subdistrict", "municipality", "district", "province"];
+function parentKinds(country, generation) {
+  const floor = floorKind(country, generation);
+  return [floor, ...COARSER_PARENTS.filter((k) => k !== floor)];
+}
+
+module.exports = { floorKind, assertFloorLoaded, parentKinds, FLOOR_BY_COUNTRY };

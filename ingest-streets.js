@@ -1,11 +1,25 @@
 // Named streets from OpenStreetMap (Geofabrik ZA extract). Touches only the streets table
 // of the generation. Labels and search only — never harvest cells.
 //
-// One row per street per sub-place: OSM splits a road into many ways, so ways are merged by
-// normalised name (street-name.js) within each SP and clipped to it. That disambiguates the
-// hundreds of "Main Road"s by the SP stack they sit in, and keeps street_id stable across OSM
-// edits that only re-split ways. The subplace layer must be loaded first; SP ids are
-// deterministic, so re-running the subplace ingest does not orphan streets.
+// One row per street per FLOOR CELL: OSM splits a road into many ways, so ways are merged by
+// normalised name (street-name.js) within each floor cell and clipped to it. That disambiguates
+// the hundreds of "Main Road"s by the cell stack they sit in, and keeps street_id stable across
+// OSM edits that only re-split ways. The floor layer must be loaded first; its ids are
+// deterministic, so re-running the boundary ingest does not orphan streets.
+//
+// WHICH KIND IS THE FLOOR IS DECLARED, in cell-tier.js, and until 3 December 2026 it was the
+// literal `'subplace'` three times in this file. South Africa's floor is a census sub-place and
+// Zimbabwe's is a ward -- the ward is ADM3 there and the country has no finer tier from any
+// provider -- so a literal here meant Zimbabwe could not have streets at all without either
+// lying about its tiers or editing a published method file. The error it printed,
+// `run the subplace ingest first`, was advice no Zimbabwean pack could act on: there is no
+// subplace ingest that would do anything for it.
+//
+// THE `sp_` NAMES BELOW AND IN THE SCHEMA ARE LEFT ALONE. `streets.sp_area_id`, `sp_parts`,
+// `sp_code`, `ways_outside_sp` -- they are a published column name, a host-visible response
+// field and a pack_meta key, and renaming them to say `cell` would be a contract change that
+// buys nothing a comment cannot. They mean "the floor cell"; for South Africa that is still
+// literally an SP.
 //
 // osmium-tool filters and exports the extract (GDAL was rejected for host DNS; do not reintroduce).
 // OSM changes daily and Geofabrik's "latest" moves, so the pbf's sha256 and OSM replication
@@ -21,6 +35,7 @@ const { connect } = require("./db");
 const { assertCountryMatchesGeneration } = require("./country-guard");
 const { recordSource } = require("./pack-meta");
 const { normaliseStreetName } = require("./street-name");
+const { assertFloorLoaded } = require("./cell-tier");
 const { vintagesFor } = require("./vintages");
 const { OSM_ODBL } = require("./attribution");
 
@@ -117,8 +132,9 @@ async function main() {
   const client = await connect(process.env.DATABASE_URL);
   await assertCountryMatchesGeneration(client, country, generation);
   await client.query(fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"));
-  const sp = await client.query("SELECT count(*)::int AS n FROM areas WHERE generation = $1 AND kind = 'subplace'", [generation]);
-  if (!sp.rows[0].n) throw new Error(`no subplaces in generation ${generation}: run the subplace ingest first`);
+  // Refuses, names the kinds the pack DOES hold, and names the right ingest per country.
+  const floor = await assertFloorLoaded(client, country, generation);
+  console.log("floor cell kind", floor.kind, floor.count);
 
   fs.mkdirSync(cacheDir, { recursive: true });
   const pbf = path.join(cacheDir, path.basename(new URL(PBF_URL).pathname));
@@ -144,13 +160,18 @@ async function main() {
   await client.query("CREATE INDEX ON streets_src USING GIST (geom)");
   await client.query("ANALYZE streets_src");
 
-  // Subdivided SPs: large rural SPs make ST_Intersects / ST_Intersection slow; the pieces
-  // are merged back per SP by the ST_Collect below.
+  // Subdivided floor cells: large rural cells make ST_Intersects / ST_Intersection slow; the
+  // pieces are merged back per cell by the ST_Collect below.
+  //
+  // FILTERED ON COUNTRY TOO, now that the kind is a parameter. With `kind = 'subplace'` hardcoded
+  // the generation alone was enough, because a generation belongs to one country. It still does
+  // -- this is belt and braces on a query whose WHERE clause is now built from two variables
+  // rather than one, and country-guard.js has already agreed they match.
   await client.query(
     `CREATE TEMP TABLE sp_parts AS
      SELECT area_id, COALESCE(codes->>'sp_code', area_id::text) AS sp_code, ST_Subdivide(geom, 255) AS geom
-     FROM areas WHERE generation = $1 AND kind = 'subplace'`,
-    [generation],
+     FROM areas WHERE generation = $1 AND country = $2 AND kind = $3`,
+    [generation, country, floor.kind],
   );
   await client.query("CREATE INDEX ON sp_parts USING GIST (geom)");
   await client.query("ANALYZE sp_parts");

@@ -36,6 +36,7 @@ const { connect } = require("./db");
 const { assertCountryMatchesGeneration } = require("./country-guard");
 const { recordSource } = require("./pack-meta");
 const { localityId, localitySeed } = require("./locality-id");
+const { parentKinds } = require("./cell-tier");
 const { OSM_ODBL } = require("./attribution");
 const { vintagesFor } = require("./vintages");
 
@@ -69,7 +70,19 @@ const PLACE_KINDS = [
 // The official tiers a locality may hang from, finest first. The first one whose polygon
 // contains the locality's point wins. Named per level rather than per country word, because
 // `kind` is the local word and these are the levels: see KIND_ADM in places-api/server.js.
-const PARENT_KINDS = ["subplace", "subdistrict", "municipality", "district", "province"];
+//
+// THIS LIST WAS A CONSTANT WITH NO `ward` IN IT UNTIL 3 DECEMBER 2026, and it is the second
+// fault that one hardcoded word caused. Zimbabwe's floor cell is a `ward`; the chain went
+// subplace -> subdistrict -> municipality -> district -> province, so a Zimbabwean locality
+// would have found no subplace, no subdistrict and no municipality, and then matched a DISTRICT
+// -- parented two tiers above where it belongs, for all of them, silently. A locality with the
+// wrong parent is not a visible error: it has a parent, the chain resolves, and every answer
+// about it names a cell a thousand times too big.
+//
+// `parentKinds()` puts the pack's DECLARED floor at the front and keeps the coarser tiers after
+// it, so this is a no-op for the three countries whose floor was already first and correct for
+// any country added later without anyone remembering to extend a list. The declaration lives in
+// cell-tier.js, which is where the reasoning is.
 
 // How far outside the official layer a locality may sit and still be part of this pack. The
 // extract is a region and the official layer is a state, so without this the pack serves cells
@@ -388,7 +401,9 @@ async function main() {
     // The parent is the finest official cell containing the point. Finest-first, and a cell
     // already linked is never relinked to a coarser tier.
     const linked = {};
-    for (const parentKind of PARENT_KINDS) {
+    const chain = parentKinds(country, generation);
+    console.log("parent chain, finest first:", chain.join(" -> "));
+    for (const parentKind of chain) {
       const { rowCount } = await client.query(
         `UPDATE areas c SET parent_ids = ARRAY[p.area_id]
            FROM areas p

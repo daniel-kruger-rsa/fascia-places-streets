@@ -13,6 +13,7 @@ const { execFileSync } = require("child_process");
 const { connect } = require("./db");
 const { assertCountryMatchesGeneration } = require("./country-guard");
 const { recordSource } = require("./pack-meta");
+const { floorKind } = require("./cell-tier");
 
 const generation = process.env.PACK_GENERATION || "mdb-zaf-2020";
 // THE VARIABLE THIS READ COULD NOT REACH IT. `COVERAGE_COUNTRY` appeared in exactly one place in
@@ -60,6 +61,14 @@ async function main() {
   await assertCountryMatchesGeneration(client, country, generation);
   await client.query(fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"));
 
+  // THE FLOOR CELL KIND IS DECLARED, in cell-tier.js, and was the literal `'subplace'` here
+  // until 3 December 2026. These ratios are the pack's answer to "what can you tell me about a
+  // cell", so the denominator has to be the pack's own floor: computed over `subplace` for a
+  // Zimbabwean pack it would have divided by zero cells and reported every ratio absent -- the
+  // layer reporting itself unmeasured while the data sat there, which is the exact shape of the
+  // Singapore streets fault of 30 November 2026.
+  const floor = floorKind(country, generation);
+
   // 1. Identity: what the pack already knows about structures per cell.
   const { rows: bld } = await client.query(
     `SELECT count(*)::int AS cells,
@@ -70,8 +79,8 @@ async function main() {
             count(crowding_10m)::int AS crowd_cells
      FROM area_stats st
      JOIN areas a ON a.area_id = st.area_id AND a.generation = st.generation
-     WHERE st.generation = $1 AND a.kind = 'subplace' AND a.country = $2`,
-    [generation, country],
+     WHERE st.generation = $1 AND a.kind = $3 AND a.country = $2`,
+    [generation, country, floor],
   );
   const b = bld[0];
   if (b.cells) {
