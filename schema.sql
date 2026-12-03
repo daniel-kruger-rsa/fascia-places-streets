@@ -162,7 +162,7 @@ ALTER TABLE area_crosswalk ADD COLUMN IF NOT EXISTS from_name text;
 ALTER TABLE area_crosswalk ADD COLUMN IF NOT EXISTS to_name text;
 
 -- HOW a successor was found, not only that it was. Piece 5 of docs/DESIGN-locality-tier.md,
--- agreed with Advance OS on 27 October 2026 to apply to the official tiers as well as to
+-- agreed with a host on 27 October 2026 to apply to the official tiers as well as to
 -- localities -- because a host branching on `verdict` cannot otherwise tell a cell that was
 -- measured to overlap from one that was merely the nearest thing.
 --
@@ -272,7 +272,7 @@ CREATE TABLE IF NOT EXISTS buildings (
 CREATE INDEX IF NOT EXISTS buildings_gix ON buildings USING GIST (centroid);
 CREATE INDEX IF NOT EXISTS buildings_cell ON buildings (generation, area_id);
 
--- WHAT AN `unresolved` REFUSED. Piece 4 of docs/DESIGN-locality-tier.md, on Advance OS's
+-- WHAT AN `unresolved` REFUSED. Piece 4 of docs/DESIGN-locality-tier.md, on a host's
 -- amendment of 28 October 2026: a bare `unresolved` invites a later implementer to fetch
 -- candidates themselves, unbounded, which is exactly what the 27x swing in the measured
 -- movement radius rules out. So the rejections travel with the answer and nobody re-derives

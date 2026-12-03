@@ -129,7 +129,9 @@ const SURVEY_OF_INDIA_ABDB = {
 // THE METHOD URL IS NOT IN HERE. ODbL share-alike is met by publishing the method, and that URL
 // belongs in the layer's provenance (`method` in ingest-osm-places.js), not in the credit a host
 // renders. Adding an unenumerated key to a credit object is how a host's transport quietly drops
-// things -- see docs/HOST-ADVANCE-OS.md for the three components that have already gone that way.
+// things -- three components have already gone that way on one host's transport, and our own host
+// record names them. That record is not cited here: this file is published, and the citation
+// would name the host.
 // Google Open Buildings v3, CC BY 4.0 -- the building counts of every pack that uses them.
 //
 // AN OBJECT, BECAUSE A STRING IS A CREDIT NOTHING CAN EMIT. ingest-buildings.js recorded

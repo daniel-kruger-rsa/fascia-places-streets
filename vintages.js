@@ -138,10 +138,15 @@ const OSM_STREETS_261019 = {
     superseded_by: "a newer OpenStreetMap extract, which exists continuously",
     superseded_from: null,
     note:
+      // "which DEPLOY.md § 5b requires" until 3 December 2026. A note is copied verbatim into
+      // pack_meta, so it is written for whoever reads the pack -- and our deployment guide is not
+      // a file they can open. The fact survives without the citation; the comment below keeps the
+      // reasoning, because a comment in the published method is about the method rather than
+      // addressed to a reader of a pack.
       "The SAME extract as this generation's locality tier -- byte for byte, sha256 12296c46… "
       + "on both -- so one download produced both OSM-derived layers and they cannot disagree "
-      + "about what OpenStreetMap said that day. Pinned via STREETS_PBF_URL, which DEPLOY.md "
-      + "§ 5b requires for the Census 2022 cutover so that the pack is reproducible.",
+      + "about what OpenStreetMap said that day. Pinned via a dated extract URL, which our "
+      + "deployment procedure requires for the Census 2022 cutover so the pack is reproducible.",
   },
 };
 
@@ -295,7 +300,14 @@ const URA_MP_2019 = {
     + "search: all 5,611 datasets were read from api-production.data.gov.sg/v2, and the subzone "
     + "boundary editions are 1998, 2008, 2014 and 2019. Master Plan 2025 is real -- 54 datasets, "
     + "including Planning Area Boundary (No Sea) and Region Boundary (No Sea) -- and it publishes "
-    + "no subzone layer. This note said a 2025 edition \"appeared in a search result and could "
+    + "no subzone layer. CONFIRMED BY THE PUBLISHER ON 3 DECEMBER 2026, in answer to a dataset "
+    + "request we lodged: the data.gov.sg team replied that the latest subzone layer THEY CAN SEE "
+    + "is the Master Plan 2019 Subzone Boundary (No Sea), the one this pack uses. Read that hedge "
+    + "as written -- it is the catalogue team speaking for the catalogue, not the Urban "
+    + "Redevelopment Authority speaking for its own plans, and they referred the rest to URA. "
+    + "WHETHER A 2025 SUBZONE EDITION IS PLANNED, AND WHETHER THE SUBZONE DIVISION IS SIMPLY NOT "
+    + "REISSUED WITH EVERY MASTER PLAN, ARE BOTH STILL UNANSWERED. "
+    + "This note said a 2025 edition \"appeared in a search result and could "
     + "not be confirmed\" until that measurement; the uncertainty was real and is now resolved in "
     + "both directions. The Singapore Open Data Licence also permits the agency to issue new "
     + "versions of the licence itself, with continued use counting as acceptance, so the licence "
@@ -418,8 +430,18 @@ const SUPERSESSIONS = {
         SP: {
           ...CENSUS_2011,
           note:
+            // NO POINTER TO A FILE ONLY WE CAN OPEN. Until 3 December 2026 this note ended with
+            // a pointer to one of our host files -- naming the host and a path into our own
+            // repository, in a field copied verbatim into pack_meta and into this published
+            // method. It had been public here since the method was first pushed.
+            //
+            // THE HOST'S NAME IS NOT REPEATED IN THIS COMMENT, and the first attempt at it did
+            // repeat it, quoting the removed line in full. A comment that records the removal of
+            // a name by restating the name leaves the file exactly as exposed as before. What
+            // happened is the useful part; who it was is ours. scripts/check-pack-vintages.js
+            // fails the build on the next one.
             "24,743 sub-places against 22,196, supplied to us on 2026-09-29. This generation " +
-            "has not cut over. See docs/HOST-ADVANCE-OS.md.",
+            "has not cut over.",
         },
       },
     },

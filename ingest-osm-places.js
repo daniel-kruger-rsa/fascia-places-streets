@@ -59,7 +59,7 @@ const PBF_URL = process.env.PLACES_PBF_URL
 // one never receives the other -- but a host asking for both sees two cells for one village,
 // 15,659 times. Decided: keep every value and let `codes.same_name_as_parent` make the
 // duplication visible without deciding it, because dropping `village` would discard 12,053
-// cells that are not duplicates. Confirmed by Advance OS on 28 October. This comment described
+// cells that are not duplicates. Confirmed by the host who raised it, on 28 October. This comment described
 // the question as open until 29 October 2026, by which time it had been answered twice.
 const PLACE_KINDS = [
   "city", "town", "village", "hamlet", "isolated_dwelling",

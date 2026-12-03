@@ -1,6 +1,6 @@
 // What a pack can and cannot answer in a country, measured and stored as data.
 //
-// Advance OS asked the coverage question twice on purpose — can a building be identified at
+// A host asked the coverage question twice on purpose — can a building be identified at
 // all, separately from whether it carries an entrance ref, a floor count or a house number —
 // because conflating them builds a feature that works in one country and is absent in
 // another. This ingest answers both for one country and writes them to `coverage`, so a host
