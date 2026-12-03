@@ -200,24 +200,54 @@ const MDB_DEMARCATION = {
 // on that layer exactly as the MDB is on South Africa's.
 //
 // THE SAME TWO-PARTY SHAPE, and recorded before the layer was served rather than six weeks
-// after. `polygons_adm` for ZW is the Zimbabwe National Statistics Agency's demarcation,
-// published by geoBoundaries under CC BY 3.0 IGO by way of OCHA ROSEA -- the field
-// `boundarySource` in geoBoundaries' own metadata reads "OCHA ROSEA, Zimbabwe National
-// Statistics Agency", read from their API on 3 December 2026. CC BY obliges crediting the
-// licensor, so naming one of the two would be choosing which obligation to break. That lesson
-// was paid for on South Africa's layer, which carried a licence string and no credit at all
-// until 31 October 2026; it does not need paying for twice.
+// after. `polygons_adm` for ZW is the Zimbabwe National Statistics Agency's demarcation, and the
+// second party is whoever publishes the copy we ingest. CC BY obliges crediting the licensor, so
+// naming one of the two would be choosing which obligation to break. That lesson was paid for on
+// South Africa's layer, which carried a licence string and no credit at all until 31 October
+// 2026; it does not need paying for twice.
+//
+// THE PUBLISHER CHANGED ON 3 DECEMBER 2026 AND THE CUSTODIAN DID NOT. The layer was first loaded
+// from geoBoundaries gbOpen, whose metadata names "OCHA ROSEA, Zimbabwe National Statistics
+// Agency" as its source, so this credit read "Reaches us under geoBoundaries' CC BY 3.0 IGO
+// publication via OCHA ROSEA". It now comes from OCHA's own Common Operational Dataset
+// cod-ab-zwe, one step closer to ZimStat and under CC BY-IGO, so the route named here is OCHA's
+// and geoBoundaries is out of the chain. Crediting a party who no longer supplies anything is
+// the production defect of 31 October 2026 read in the other direction, and is why this string
+// moved rather than being left as a true-enough description.
 //
 // NO SEPARATE LICENCE LINE OF THEIR OWN, unlike the MDB. ZimStat's boundaries reach us only
-// through the CC BY 3.0 IGO publication, and no ZimStat licence for the underlying data has
-// been read. So this credit names the custodian and says where the terms come from, instead of
+// through the CC BY-IGO publication, and no ZimStat licence for the underlying data has been
+// read. So this credit names the custodian and says where the terms come from, instead of
 // asserting terms nobody here has seen -- the distinction vintages.js draws between read and
 // asserted, applied to a licence.
 const ZIMSTAT_BOUNDARIES = {
   source: "Zimbabwe National Statistics Agency",
   text: "Administrative boundaries: Zimbabwe National Statistics Agency (ZimStat)",
   url: "https://www.zimstat.co.zw/",
-  license: "Reaches us under geoBoundaries' CC BY 3.0 IGO publication via OCHA ROSEA; attribute ZimStat",
+  license: "Reaches us under OCHA's CC BY-IGO Common Operational Dataset cod-ab-zwe; attribute ZimStat",
+};
+
+// OCHA -- the publisher of the Common Operational Datasets, and the second rights holder on any
+// COD-sourced administrative layer. ingest-cod.js pairs this with the country's custodian.
+//
+// WHY A SEPARATE CONSTANT FROM GEOBOUNDARIES_GBOPEN rather than a reworded one. Both are
+// republishers of administrative boundaries, so one credit covering "the republisher" is a
+// tempting simplification, and it would be wrong in a way that matters: they publish under
+// different licences (CC BY-IGO against CC BY 3.0 IGO), from different organisations, and a pack
+// records which one it actually read. South Africa still comes through geoBoundaries. A shared
+// constant would make the two indistinguishable in a credit, which is precisely the question a
+// credit exists to answer.
+//
+// THE ORGANISATION NAMED IS THE ONE ON THE DATASET. HDX gives cod-ab-zwe's organisation as "OCHA
+// Field Information Services Section (FISS)", read from their API on 3 December 2026 -- not OCHA
+// ROSEA, which is the regional office geoBoundaries names as its own upstream for the same
+// boundaries. Two offices of one agency, and the credit names whichever one published the file
+// that was read.
+const OCHA_COD = {
+  source: "OCHA",
+  text: "Boundaries via OCHA Common Operational Datasets (Field Information Services Section)",
+  url: "https://data.humdata.org/dataset/cod-ab-zwe",
+  license: "CC BY-IGO",
 };
 
 // geoBoundaries -- the route the ADM1-ADM4 polygons reach us by, and a second rights holder on
@@ -274,5 +304,6 @@ module.exports = {
   MDB_DEMARCATION,
   ZIMSTAT_BOUNDARIES,
   GEOBOUNDARIES_GBOPEN,
+  OCHA_COD,
   GEONAMES_CCBY,
 };
