@@ -196,6 +196,30 @@ const MDB_DEMARCATION = {
   license: "MDB open data; attribute the Municipal Demarcation Board",
 };
 
+// ZimStat -- the custodian behind Zimbabwe's ADM1-ADM3 polygons, and the second rights holder
+// on that layer exactly as the MDB is on South Africa's.
+//
+// THE SAME TWO-PARTY SHAPE, and recorded before the layer was served rather than six weeks
+// after. `polygons_adm` for ZW is the Zimbabwe National Statistics Agency's demarcation,
+// published by geoBoundaries under CC BY 3.0 IGO by way of OCHA ROSEA -- the field
+// `boundarySource` in geoBoundaries' own metadata reads "OCHA ROSEA, Zimbabwe National
+// Statistics Agency", read from their API on 3 December 2026. CC BY obliges crediting the
+// licensor, so naming one of the two would be choosing which obligation to break. That lesson
+// was paid for on South Africa's layer, which carried a licence string and no credit at all
+// until 31 October 2026; it does not need paying for twice.
+//
+// NO SEPARATE LICENCE LINE OF THEIR OWN, unlike the MDB. ZimStat's boundaries reach us only
+// through the CC BY 3.0 IGO publication, and no ZimStat licence for the underlying data has
+// been read. So this credit names the custodian and says where the terms come from, instead of
+// asserting terms nobody here has seen -- the distinction vintages.js draws between read and
+// asserted, applied to a licence.
+const ZIMSTAT_BOUNDARIES = {
+  source: "Zimbabwe National Statistics Agency",
+  text: "Administrative boundaries: Zimbabwe National Statistics Agency (ZimStat)",
+  url: "https://www.zimstat.co.zw/",
+  license: "Reaches us under geoBoundaries' CC BY 3.0 IGO publication via OCHA ROSEA; attribute ZimStat",
+};
+
 // geoBoundaries -- the route the ADM1-ADM4 polygons reach us by, and a second rights holder on
 // one layer.
 //
@@ -248,6 +272,7 @@ module.exports = {
   OSM_ODBL,
   GOOGLE_OPEN_BUILDINGS,
   MDB_DEMARCATION,
+  ZIMSTAT_BOUNDARIES,
   GEOBOUNDARIES_GBOPEN,
   GEONAMES_CCBY,
 };
