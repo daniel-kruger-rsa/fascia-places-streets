@@ -335,7 +335,12 @@ const URA_MP_2019 = {
     "Master Plan 2025 exists and publishes no subzone boundary, so for THIS layer 2019 is not "
     + "superseded. A later subzone edition would supersede it; MP2025's planning-area and region "
     + "layers do not, because this pack derives those two tiers from the subzone file rather than "
-    + "reading them.",
+    + "reading them. ONE IS COMING AND IS NOT HERE: on 8 December 2026 URA's Physical Planning "
+    + "group told us by email that they are working with the data.gov.sg team to publish the "
+    + "Master Plan 2025 subzone boundary dataset, and to check back in one to two weeks. That is "
+    + "the custodian speaking for its own plans, and it is still not a published file -- this "
+    + "layer is superseded on the day a 2025 subzone dataset exists to read, and not on the day "
+    + "one was promised. The estimate was offered unprompted; we asked for no date.",
   superseded_from: null,
   note:
     "URA calls these boundaries indicative and notes that planning boundaries may not coincide "
@@ -349,8 +354,12 @@ const URA_MP_2019 = {
     + "is the Master Plan 2019 Subzone Boundary (No Sea), the one this pack uses. Read that hedge "
     + "as written -- it is the catalogue team speaking for the catalogue, not the Urban "
     + "Redevelopment Authority speaking for its own plans, and they referred the rest to URA. "
-    + "WHETHER A 2025 SUBZONE EDITION IS PLANNED, AND WHETHER THE SUBZONE DIVISION IS SIMPLY NOT "
-    + "REISSUED WITH EVERY MASTER PLAN, ARE BOTH STILL UNANSWERED. "
+    + "ANSWERED BY URA ITSELF ON 8 DECEMBER 2026, which is what this sentence said was still "
+    + "open: a Master Plan 2025 subzone boundary IS planned -- URA's Physical Planning group are "
+    + "working with the data.gov.sg team to publish it and asked us to check back in one to two "
+    + "weeks. So the subzone division IS reissued, and 2019 is the newest PUBLISHED edition "
+    + "rather than the current division by design. Until that file exists this layer is what "
+    + "Singapore has, hole included. "
     + "This note said a 2025 edition \"appeared in a search result and could "
     + "not be confirmed\" until that measurement; the uncertainty was real and is now resolved in "
     + "both directions. The Singapore Open Data Licence also permits the agency to issue new "
