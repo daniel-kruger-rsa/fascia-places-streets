@@ -69,6 +69,24 @@ const FLOOR_BY_COUNTRY = {
   // Zimbabwe: the ward, at ADM3, straight from the custodian. The first pack whose floor is not
   // called `subplace`, which is why this file exists.
   ZW: "ward",
+  // UNITED STATES: the Census Bureau's census tract, and it gets its own kind name -- `tract`,
+  // at `SP` -- rather than borrowing `subplace` the way India and Singapore did. Decided by
+  // Daniel on 12 December 2026 and argued in docs/DESIGN-next-country-survey.md; the two things
+  // worth having here beside the line itself:
+  //
+  //   WHY NOT THE BLOCK GROUP, which is one tier finer and was measured against this on the same
+  //   day. Both tiers total 331,449,281 people, the published 2020 count for the 50 states and
+  //   DC to the person, so the distributions do not choose: 84,414 tracts at a 3,761 median
+  //   against 239,780 block groups at 1,260, each about as even as the other, and 7.7% of tracts
+  //   are a single block group and therefore the same cell either way. What chooses is the
+  //   structure. The official stack holds one floor slot, and a tract placed above the floor
+  //   would have to go at `MP` -- stacking a second mainplace fudge on Singapore's.
+  //
+  //   WHY NOT `subplace`, WHICH IS THE WORD TWO PACKS ALREADY BORROWED. Because those two had a
+  //   reason this one does not: their ids are minted and a host is reading them, so undoing the
+  //   word is a migration. The United States has no pack, no ids and no host, so the word costs
+  //   one line today and a migration if it is deferred.
+  US: "tract",
 };
 
 // Per-generation overrides, for the case a country's two packs disagree -- a cutover where the
