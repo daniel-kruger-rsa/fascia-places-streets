@@ -92,6 +92,22 @@ CREATE TABLE IF NOT EXISTS area_stats (
   -- 2.2, because settlements cluster. It sizes a host's building picker — see
   -- docs/DESIGN-building-identity.md.
   crowding_10m   real,
+  -- Length of this cell's boundary, in metres on the WGS84 spheroid. Stored beside area_km2
+  -- because the pair is what lets a host decide whether a cell can be asked a containment
+  -- question at all: with a band of doubt w metres wide, the share of the cell inside the
+  -- uncertainty of its own edge is min(1, perimeter_m * w / area_m2).
+  --
+  -- THAT DENOMINATOR IS NOT area_km2, AND THIS COMMENT SAID IT WAS FOR AN HOUR. The API rounds
+  -- area_km2 to 0.1 for reading, which is 100,000 m2 of granularity, so the smallest Indian
+  -- village -- 0.007 km2 -- is served as 0. The cells this measure exists to flag are exactly
+  -- the cells that make a formula over area_km2 divide by zero. /v1/places/area/{id} serves an
+  -- unrounded area_m2 for this reason; here, area_km2 is a real and ST_Area is the source.
+  --
+  -- THE BAND ITSELF IS NOT STORED AND WILL NOT BE. It depends on a map convention the reader
+  -- picks -- 0.25 mm of map at 1:1,000,000 is 250 m, the conventional 0.5 mm is 500 m -- and the
+  -- same refusal governs geometry_scale, which serves a custodian's stated ratio and not our
+  -- arithmetic on it. What is measurable is stored; what requires a choice is the host's.
+  perimeter_m    double precision,
   updated_at     timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (area_id, generation)
 );
@@ -210,6 +226,7 @@ ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS area_km2 real;
 ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS land_class text;
 ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS centroid geometry(Point, 4326);
 ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS crowding_10m real;
+ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS perimeter_m double precision;
 
 -- A generation belongs to a country: census years differ, so cadence does too. Packs loaded
 -- before October 2026 keyed pack_meta on the generation alone, when the pack was one country.
