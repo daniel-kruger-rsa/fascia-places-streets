@@ -294,6 +294,60 @@ const GEONAMES_CCBY = {
   license: "CC BY 4.0",
 };
 
+// The United States Census Bureau -- the `polygons_tiger` layer, and the first credit here for a
+// source that claims NO COPYRIGHT AT ALL while still asking to be acknowledged.
+//
+// NO `license` KEY, DELIBERATELY, and it is the whole point of this constant. Every other credit
+// in this file names terms under which somebody granted something. The Bureau grants nothing
+// because there is nothing to grant: "Copyright protection is not available for any work of the
+// United States Government (Title 17 U.S.C., Section 105)." Writing a licence string here would
+// name a grant nobody made, which is the one thing docs/DESIGN-us-pack.md decided this pack would
+// not do. The rights position is recorded on the layer instead, as `no_rights_claimed_stated`
+// with the three siblings that say who stated it, when, and where it can be read.
+//
+// WHERE THE WORDS COME FROM, AND WHY NOT FROM THE REPLY. The Geography Division answered our
+// letter on 14 December 2026, and their answer is section 1.2 of their own technical documentation
+// with two insertions. The documentation is what gets quoted, because a host can open it: the
+// reply is private correspondence and could never satisfy the "where it was read" key. The reply
+// is corroboration of a primary source rather than the primary source.
+//
+// `text` NAMES THE VINTAGE, following the two Stats SA credits and for the reason
+// scripts/check-credit-strings.js enforces: two credits from one holder must differ in `text`, or
+// a host that keys on holder-plus-text silently drops one. A 2027 release is a second credit, not
+// an edit of this one.
+//
+// THE MARK IS CARRIED WITH ITS SYMBOL BECAUSE SECTION 1.1 ASKS FOR IT -- "Census Bureau
+// trademarks, when used in reference to the nature of the product, should be accompanied by the
+// (registered) symbol [...] where convenient." It is convenient. The same section forbids the mark
+// "as or within the proprietary product names of any commercial product" and allows it "to refer
+// to the nature of such a product", which is exactly what a source credit does and is the reason
+// naming it here is the permitted use rather than a risk.
+//
+// `statement` IS THEIRS, VERBATIM, AND IS NOT THE TEXT WE PROPOSED TO THEM. Section 1.1 asks that
+// a repackager display a conspicuously placed statement, and docs/LETTER-census-repackaging-and-derived-counts.md
+// asks what satisfies that for a JSON API and offers wording of ours. That wording is NOT here and
+// must not arrive here before they answer: `statement` is defined at the top of this file as the
+// acknowledgement in the rights holder's own words, and ours are not theirs. What is here is the
+// Bureau's own disclaimer and citation sentences, which are owed on a licence screen whatever they
+// reply.
+const US_CENSUS_TIGER = {
+  source: "U.S. Census Bureau",
+  text: "Boundaries: U.S. Census Bureau, TIGER/Line\u00ae Shapefiles, 2026",
+  url: "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
+  statement:
+    "Copyright protection is not available for any work of the United States Government "
+    + "(Title 17 U.S.C., Section 105). Thus, you are free to reproduce census materials as you "
+    + "see fit. We would ask, however, that you cite the Census Bureau as the source. "
+    + "TIGER/Line\u00ae is a registered trademark of the Census Bureau. No warranty, expressed or "
+    + "implied, is made with regard to the accuracy of the data in the TIGER/Line Shapefiles, and "
+    + "no liability is assumed by the United States Government in general, or the Census Bureau "
+    + "specifically, as to the positional or attribute accuracy of the data. The boundary "
+    + "information in the TIGER/Line Shapefiles is for statistical data collection and tabulation "
+    + "purposes only. Their depiction and designation for statistical purposes does not constitute "
+    + "a determination of jurisdictional authority or rights of ownership or entitlement and are "
+    + "not legal land descriptions.",
+};
+
 module.exports = {
   STATS_SA_CENSUS_2011,
   STATS_SA_CENSUS_2022,
@@ -306,4 +360,5 @@ module.exports = {
   GEOBOUNDARIES_GBOPEN,
   OCHA_COD,
   GEONAMES_CCBY,
+  US_CENSUS_TIGER,
 };
