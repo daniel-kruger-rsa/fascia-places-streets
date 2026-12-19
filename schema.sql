@@ -228,6 +228,33 @@ ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS centroid geometry(Point, 4326);
 ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS crowding_10m real;
 ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS perimeter_m double precision;
 
+-- PEOPLE AND DWELLINGS, AND THEY ARE NOT STRUCTURES. Added 19 December 2026 for the United
+-- States, whose census publishes both AT THE HARVEST CELL -- the 2020 Decennial Census gives
+-- P1_001N (people) and H1_001N (housing units) per tract, and the tract is that pack's cell_kind.
+--
+-- A METHOD COLUMN PER MEASURE, NOT ONE SHARED COLUMN. They agree today because both come from the
+-- same table of the same census, and they will not always: South Africa's population can only ever
+-- be an apportioned estimate below ward level, while a dwelling count at small-area level may be
+-- obtainable as a measurement -- confidentiality bites on person-level attributes before it bites
+-- on structure counts, which docs/DESIGN-population-per-cell.md already records as a question to
+-- ask. One shared column would make the honest case unsayable.
+--
+-- NULL IS NOT RECORDED AND IS NEVER A GUESS, which is this schema's standing rule and matters
+-- more here than anywhere. 559 United States tracts have a measured population of ZERO -- water,
+-- parks, airports -- and 610 have zero housing units. A zero is a fact about an empty tract; a
+-- null is the absence of a measurement. Connecticut's 884 cells are null on purpose: its eight
+-- counties became nine councils of governments after 2020, this pack carries the 2026 boundaries,
+-- and the 2020 census is published on the old county codes, so no count joins to them.
+--
+-- AND THEY ARE NOT INTERCHANGEABLE WITH EACH OTHER. 73 tracts hold people and zero housing units
+-- (prisons, dormitories, barracks -- group quarters are not housing units) and 22 hold housing
+-- units and zero people (vacant or seasonal). A host substituting one for the other gets a zero
+-- where it expects a number, which is why they are two columns and not a ratio.
+ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS population integer;
+ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS population_method text;
+ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS housing_units integer;
+ALTER TABLE area_stats ADD COLUMN IF NOT EXISTS housing_units_method text;
+
 -- A generation belongs to a country: census years differ, so cadence does too. Packs loaded
 -- before October 2026 keyed pack_meta on the generation alone, when the pack was one country.
 ALTER TABLE pack_meta ADD COLUMN IF NOT EXISTS country text NOT NULL DEFAULT 'ZA';

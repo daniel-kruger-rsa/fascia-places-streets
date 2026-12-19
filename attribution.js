@@ -348,6 +348,38 @@ const US_CENSUS_TIGER = {
     + "not legal land descriptions.",
 };
 
+// THE COUNTS ARE A DIFFERENT PRODUCT OF THE SAME CUSTODIAN, AND THAT IS WHY THIS ENTRY EXISTS.
+// US_CENSUS_TIGER credits the BOUNDARIES: TIGER/Line shapefiles, vintage 2026. `population` and
+// `housing_units` come from the 2020 Decennial Census Demographic and Housing Characteristics
+// file, read through the Census Data API. Same Bureau, different product, different vintage --
+// and a credit that named TIGER/Line for a population figure would be a false statement about
+// where that figure came from, which is the exact fault the India locality layer was fixed for.
+//
+// THE VINTAGE GAP IS IN THE CREDIT TEXT ON PURPOSE. The boundary is 2026 and the count is 2020,
+// six years apart, and a host rendering "population 4,114" beside a 2026 boundary should be able
+// to see which year each half belongs to without reading the contract. For the 83,531 tracts that
+// join, the boundaries are the same in both vintages -- measured, identical GEOIDs -- so the join
+// is sound rather than approximate. It will not be sound across the 2030 census, when tracts are
+// redefined nationally, and this credit is where that shows.
+//
+// NO TRADEMARK SENTENCE AND NO TIGER/Line DISCLAIMER. Those belong to the shapefiles and are
+// carried by US_CENSUS_TIGER. What is owed here is the citation request, which the Bureau's
+// section 1.2 makes of census materials generally and which their Geography Division confirmed in
+// writing on 18 December 2026 ("This statement is complete", "Yes, this satisfies our criteria").
+const US_CENSUS_DECENNIAL_2020 = {
+  source: "U.S. Census Bureau",
+  text: "Population and housing units: U.S. Census Bureau, 2020 Decennial Census, "
+    + "Demographic and Housing Characteristics",
+  url: "https://www.census.gov/programs-surveys/decennial-census/decade/2020/2020-census-results.html",
+  statement:
+    "Copyright protection is not available for any work of the United States Government "
+    + "(Title 17 U.S.C., Section 105). Thus, you are free to reproduce census materials as you "
+    + "see fit. We would ask, however, that you cite the Census Bureau as the source. Counts are "
+    + "from the 2020 Decennial Census and are reported against boundaries of a later vintage; no "
+    + "warranty, expressed or implied, is made with regard to their accuracy, and no liability is "
+    + "assumed by the United States Government in general, or the Census Bureau specifically.",
+};
+
 module.exports = {
   STATS_SA_CENSUS_2011,
   STATS_SA_CENSUS_2022,
@@ -361,4 +393,5 @@ module.exports = {
   OCHA_COD,
   GEONAMES_CCBY,
   US_CENSUS_TIGER,
+  US_CENSUS_DECENNIAL_2020,
 };
