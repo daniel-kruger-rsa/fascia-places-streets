@@ -323,6 +323,26 @@ const GEONAMES_CCBY = {
 // to the nature of such a product", which is exactly what a source credit does and is the reason
 // naming it here is the permitted use rather than a risk.
 //
+// THE LICENCE CELL WAS BLANK FOR A WEEK AFTER THEY ANSWERED, WHICH IS WHY THESE TWO FIELDS SAY
+// WHAT THEY SAY. The Bureau replied on 14 December 2026 with the statute and the citation request.
+// Both credits already carried `statement` quoting that reply -- and neither carried `license`, so
+// the generated provenance record printed "Not recorded. Ask us before relying on it" and the
+// in-step check PINNED that at two. On 21 December that record was published saying it, a week
+// after the answer arrived, with the answer sitting one field away in the same object.
+//
+// IT WAS A HOST WHO SURFACED IT, AND NOT BY REPORTING IT. A host read the published record,
+// noticed that the required-wording section quoted Title 17 two headings below the empty cells,
+// and wrote that a required credit is not a licence grant, so "Not recorded" was the honest cell.
+// That was generous about a record which was simply behind its own evidence. The blank was not
+// honesty, it was staleness, and what makes it worth a comment is that nothing in this repository
+// could have caught it: every check here asks whether the record matches the credit objects, and
+// the credit objects were the thing that was out of date. They matched perfectly.
+//
+// WHAT IS STILL OPEN IS NAMED RATHER THAN IMPLIED BY A BLANK. The repackaging display duty --
+// what the statement must say, and what counts as comparable visibility when the product is a
+// JSON response -- went to them on 17 December and has not been answered. A host reading these
+// cells now learns that the copyright question is closed and that one question is not, which is
+// the opposite of being told to come and ask about something already settled.
 // `statement` IS THEIRS, VERBATIM, AND IS NOT THE TEXT WE PROPOSED TO THEM. Section 1.1 asks that
 // a repackager display a conspicuously placed statement, and docs/LETTER-census-repackaging-and-derived-counts.md
 // asks what satisfies that for a JSON API and offers wording of ours. That wording is NOT here and
@@ -334,6 +354,12 @@ const US_CENSUS_TIGER = {
   source: "U.S. Census Bureau",
   text: "Boundaries: U.S. Census Bureau, TIGER/Line\u00ae Shapefiles, 2026",
   url: "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html",
+  license:
+    "No copyright: a work of the United States Government, Title 17 U.S.C. Section 105, "
+    + "confirmed by the Geography Division on 2026-12-14. Cite the Census Bureau as the "
+    + "geography source; TIGER/Line is their registered trademark. The Census Data API terms "
+    + "of service do NOT reach the shapefile downloads. The repackaging display duty is asked "
+    + "and unanswered",
   statement:
     "Copyright protection is not available for any work of the United States Government "
     + "(Title 17 U.S.C., Section 105). Thus, you are free to reproduce census materials as you "
@@ -371,6 +397,11 @@ const US_CENSUS_DECENNIAL_2020 = {
   text: "Population and housing units: U.S. Census Bureau, 2020 Decennial Census, "
     + "Demographic and Housing Characteristics",
   url: "https://www.census.gov/programs-surveys/decennial-census/decade/2020/2020-census-results.html",
+  license:
+    "No copyright: a work of the United States Government, Title 17 U.S.C. Section 105, "
+    + "confirmed by the Geography Division on 2026-12-14. Cite the Census Bureau as the "
+    + "source. Free to produce data for their geographies and share it with third parties. "
+    + "The repackaging display duty is asked and unanswered",
   statement:
     "Copyright protection is not available for any work of the United States Government "
     + "(Title 17 U.S.C., Section 105). Thus, you are free to reproduce census materials as you "
