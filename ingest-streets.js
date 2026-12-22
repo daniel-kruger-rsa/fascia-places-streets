@@ -64,6 +64,56 @@ const ROAD_STATS = process.env.STREETS_ROAD_STATS !== "0";
 // listed in that SP — unless the stub is all there is of it.
 const MIN_PIECE_M = 25;
 const BATCH = 2000;
+// Floor cells merged per statement. 1,000 of the United States' 84,415 tracts is 85 statements;
+// the whole-country statement it replaces needed more memory than the machine had.
+//
+// SMALL, AND OVERRIDABLE WITHOUT EDITING THIS FILE, because the right size cannot be reasoned out
+// from here. Cells are the only safe cut -- a street never merges across one -- but they are not
+// an even one: a batch of dense urban tracts carries far more clipped pieces than a batch of rural
+// ones, so the heaviest batch, not the average, is what has to fit. Lower it and the per-statement
+// overhead grows, which is noise against the union work inside it. This file is an ODbL method
+// file, so every change to it owes a method republish; a number an operator can turn without one
+// is worth more here than a number that is exactly right today.
+const CELL_BATCH = Number(process.env.STREETS_CELL_BATCH || 1000);
+
+// ONE OSMIUM STEP, RESUMABLE, AND WITH ITS NODE INDEX ON DISK RATHER THAN IN RAM.
+//
+// WHY THE INDEX MOVED, MEASURED ON 21 December 2026 ON THE UNITED STATES EXTRACT. `osmium export`
+// needs the location of every node a way references, and its default index, `flex_mem`, keeps them
+// in memory. The filtered United States highways file holds 350,725,846 nodes; the export reached
+// 6.6 GiB resident on a 7.8 GB machine and the kernel OOM killer chose it -- `anon-rss:6943400kB`
+// in the log. Nothing was written and no row changed, so the failure was clean, but it was also
+// invisible until someone read a log: the process is killed by a signal, so there is no exception
+// and no message of osmium's own to find.
+//
+// `sparse_file_array` puts the same index in a file: 12 bytes per stored node, which came to
+// 5.23 GiB on disk, and the export then completed in 2 h 39 min with the container's memory flat.
+// It is `sparse` rather than `dense` because dense allocates 8 bytes per node id up to the highest
+// id in the file, and OSM node ids now run past 12 billion -- about 100 GB for a file holding
+// 350 million of them. Sparse requires the nodes to be sorted by id, which every Geofabrik extract
+// is.
+//
+// WHY THE STEPS SKIP THEMSELVES, AND WHY EXISTENCE ALONE WOULD NOT BE SAFE ENOUGH TO LET THEM.
+// These two steps cost 19 minutes and 2 h 39 min on the United States, and until now both re-ran
+// unconditionally -- so a failure in the hours AFTER them, of which this pipeline has many, paid
+// for them again. The reason a plain `fs.existsSync` guard would have been wrong is on the record:
+// the OOM above left `streets.geojsonseq` present and ZERO BYTES, and a guard reading existence
+// would have skipped the export and loaded nothing. So each step writes `<name>.part` and renames
+// only after osmium exits 0. A rename within one filesystem is atomic, which makes the final name
+// mean "a completed run produced this" rather than "a run touched this".
+//
+// THE FORMAT IS PASSED EXPLICITLY because of that temporary name: osmium reads the output format
+// from the file suffix, and `.part` is not a suffix it knows.
+function osmiumStep(label, outPath, args, format) {
+  if (fs.existsSync(outPath) && fs.statSync(outPath).size > 0) {
+    console.log("cached", path.basename(outPath));
+    return;
+  }
+  const part = `${outPath}.part`;
+  console.log(label);
+  execFileSync("osmium", [...args, "-f", format, "-O", "-o", part], { stdio: "inherit" });
+  fs.renameSync(part, outPath);
+}
 
 function download(url, dest) {
   if (fs.existsSync(dest) && fs.statSync(dest).size > 1_000_000) {
@@ -176,14 +226,22 @@ async function main() {
   const seqPath = path.join(cacheDir, "streets.geojsonseq");
   const configPath = path.join(cacheDir, "streets-export.json");
   fs.writeFileSync(configPath, JSON.stringify({ linear_tags: true, area_tags: false, include_tags: ["name", "highway"] }));
-  console.log("osmium tags-filter");
-  execFileSync("osmium", ["tags-filter", pbf, `w/highway=${HIGHWAYS.join(",")}`, "-O", "-o", highwaysPbf], { stdio: "inherit" });
-  console.log("osmium export");
-  execFileSync(
-    "osmium",
-    ["export", highwaysPbf, "-c", configPath, "--geometry-types=linestring", "--add-unique-id=type_id", "-f", "geojsonseq", "-O", "-o", seqPath],
-    { stdio: "inherit" },
+  const nodeIndex = path.join(cacheDir, "nodes.idx");
+  osmiumStep("osmium tags-filter", highwaysPbf, ["tags-filter", pbf, `w/highway=${HIGHWAYS.join(",")}`], "pbf");
+  osmiumStep(
+    "osmium export",
+    seqPath,
+    [
+      "export", highwaysPbf, "-c", configPath,
+      "--geometry-types=linestring", "--add-unique-id=type_id",
+      "-i", `sparse_file_array,${nodeIndex}`,
+    ],
+    "geojsonseq",
   );
+  // The index is scratch and is the size of a pack: 5.23 GiB for the United States. The export
+  // that needed it has completed by here, and a re-run that skips the export does not want it
+  // either, so it goes rather than sitting on the disk the clip is about to need.
+  if (fs.existsSync(nodeIndex)) fs.rmSync(nodeIndex, { force: true });
 
   await client.query(
     `CREATE TEMP TABLE streets_src (osm_id bigint, name text, norm_name text, highway text, geom geometry(LineString, 4326))`,
@@ -220,30 +278,64 @@ async function main() {
   );
   await client.query("DELETE FROM clipped WHERE geom IS NULL OR ST_IsEmpty(geom)");
 
+  // MERGED A BATCH OF CELLS AT A TIME, NOT ALL OF THEM IN ONE STATEMENT. Rewritten 22 December
+  // 2026, after the single statement stalled a 16 GB workstation for nearly five hours on the
+  // United States.
+  //
+  // WHAT THE ONE STATEMENT DID. `ST_Collect` accumulates every clipped piece of one street in one
+  // cell into a single geometry, and `ST_UnaryUnion` then works on that. The accumulator is an
+  // aggregate TRANSITION VALUE, so it lives in memory for every group being built at once --
+  // Postgres can spill a hash aggregate's tuples but not a growing geometry. South Africa has
+  // 222,552 streets across 23,222 sub-places and fitted; the United States clipped 40,612,264
+  // ways across 84,415 tracts, and the machine reached its Windows commit limit (51.07 GB of
+  // 51.94) with the virtual machine unable to schedule `echo`. Four hours and forty-three minutes
+  // in, the statement had produced nothing: it was not computing, it was thrashing.
+  //
+  // THE BATCH IS CELLS, because `area_id` is the leading column of the GROUP BY and a street
+  // never merges across cells -- that is what `sp_code` in the street_id means. So cutting on
+  // cells partitions the work without changing a single output row, which a batch on names or on
+  // pieces would not: both would split a group and emit two half-merged streets.
+  //
+  // THE INDEX IS NOT OPTIONAL. Without it each batch sequentially scans all 40 million clipped
+  // rows, and forty-two batches of that is far worse than the statement this replaces.
   console.log("merge");
+  await client.query("CREATE INDEX ON clipped (area_id)");
+  await client.query("ANALYZE clipped");
   await client.query("BEGIN");
   await client.query("DELETE FROM streets WHERE generation = $1", [generation]);
-  const inserted = await client.query(
-    `WITH pieces AS (
-       SELECT area_id, sp_code, osm_id, name, norm_name, highway, geom
-       FROM clipped WHERE norm_name IS NOT NULL
-     ), merged AS (
-       SELECT area_id, sp_code, norm_name,
-              mode() WITHIN GROUP (ORDER BY name) AS name,
-              (array_agg(highway ORDER BY array_position($2::text[], highway)))[1] AS highway,
-              array_agg(DISTINCT osm_id ORDER BY osm_id) AS osm_ids,
-              ST_Multi(ST_LineMerge(ST_UnaryUnion(ST_CollectionExtract(ST_Collect(geom), 2)))) AS geom
-       FROM pieces
-       WHERE NOT ST_IsEmpty(geom)
-       GROUP BY area_id, sp_code, norm_name
-     )
-     INSERT INTO streets (street_id, name, norm_name, highway, sp_area_id, osm_ids, length_m, country, generation, geom)
-     SELECT md5('fascia-st:' || sp_code || ':' || norm_name)::uuid, name, norm_name, highway, area_id, osm_ids,
-            ST_Length(geom::geography), 'ZA', $1, geom
-     FROM merged
-     WHERE NOT ST_IsEmpty(geom)`,
-    [generation, HIGHWAYS],
-  );
+  const cells = (await client.query(
+    `SELECT DISTINCT area_id FROM clipped WHERE norm_name IS NOT NULL ORDER BY area_id`,
+  )).rows.map((r) => r.area_id);
+  let inserted = 0;
+  for (let i = 0; i < cells.length; i += CELL_BATCH) {
+    const slice = cells.slice(i, i + CELL_BATCH);
+    const res = await client.query(
+      `WITH pieces AS (
+         SELECT area_id, sp_code, osm_id, name, norm_name, highway, geom
+         FROM clipped WHERE norm_name IS NOT NULL AND area_id = ANY($4::uuid[])
+       ), merged AS (
+         SELECT area_id, sp_code, norm_name,
+                mode() WITHIN GROUP (ORDER BY name) AS name,
+                (array_agg(highway ORDER BY array_position($2::text[], highway)))[1] AS highway,
+                array_agg(DISTINCT osm_id ORDER BY osm_id) AS osm_ids,
+                ST_Multi(ST_LineMerge(ST_UnaryUnion(ST_CollectionExtract(ST_Collect(geom), 2)))) AS geom
+         FROM pieces
+         WHERE NOT ST_IsEmpty(geom)
+         GROUP BY area_id, sp_code, norm_name
+       )
+       INSERT INTO streets (street_id, name, norm_name, highway, sp_area_id, osm_ids, length_m, country, generation, geom)
+       SELECT md5('fascia-st:' || sp_code || ':' || norm_name)::uuid, name, norm_name, highway, area_id, osm_ids,
+              ST_Length(geom::geography), $3, $1, geom
+       FROM merged
+       WHERE NOT ST_IsEmpty(geom)`,
+      [generation, HIGHWAYS, country, slice],
+    );
+    inserted += res.rowCount;
+    // SAYS SOMETHING EVERY BATCH, which the statement it replaces could not. A step that prints
+    // one word and then nothing for five hours is indistinguishable from a wedged one, and that
+    // is exactly the call that had to be made about it with no evidence either way.
+    console.log("merge", `${Math.min(i + CELL_BATCH, cells.length)}/${cells.length} cells`, inserted, "streets");
+  }
   const roadStats = ROAD_STATS
     ? await client.query(
         `INSERT INTO area_stats (area_id, generation, road_km, named_road_km, updated_at)
@@ -287,7 +379,7 @@ async function main() {
     ways_kept: ways.kept,
     road_stats_cells: roadStats.rowCount,
     ways_outside_sp: outside.rows[0].n,
-    pieces_inserted: inserted.rowCount,
+    pieces_inserted: inserted,
     stubs_pruned: pruned.rowCount,
     ...stats.rows[0],
   };
