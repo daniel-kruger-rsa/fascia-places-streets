@@ -448,6 +448,26 @@ const GEONAMES_SG_261130 = {
 // held levels, read from the shapefiles' own ISO 19115 title; the streets are 2026-12-20. Nothing
 // in this pack says they were drawn on the same day, and the note below says so rather than
 // leaving a host to assume a single national snapshot.
+// A FIGURE HERE WAS WRONG FOR A DAY AND THE WAY IT WAS WRONG IS WORTH MORE THAN THE FIGURE.
+// This note said "7,326,330 km of road". Two faults in six words. It was the named-street total,
+// not the road total, and the two differ by nearly half; and it was a floating-point sum of a
+// `real` column, which is not a measurement but a sample of one. `streets.length_m`,
+// `area_stats.road_km` and `area_stats.named_road_km` are all `real`. Once a running sum passes
+// seven billion metres the gap between representable values exceeds a short street, so a 200 m
+// road adds nothing and the answer depends on the order the planner happened to add things in.
+// Measured on 23 December 2026: exact 7,405,128; floating point returned 7,401,509, then
+// 7,401,471, then 7,401,308, on the same rows with no nulls. The published figure sat 78,798
+// below the truth because a single-accumulator sequential sum loses more than parallel partials.
+//
+// PER CELL NOTHING IS WRONG. `real` is ample for one area's road length. The fault is aggregation,
+// and a host summing a road measure across 84,143 cells meets the same wall, which is why the note
+// now says so in the text a host reads rather than only in a comment they never see.
+//
+// WHAT CAUGHT IT was two figures disagreeing by a factor of nearly two -- 13.7 million against
+// 7.3 million -- and the reconciliation finding they were different measures AND that one of them
+// was unreliable. No check compares a published figure against the database it describes, and
+// none is added here: the honest fix was to stop publishing a number that cannot be reproduced,
+// and where one is published, to say how it was summed.
 const OSM_STREETS_US_261220 = {
   ST: {
     vintage: "2026-12-20",
@@ -457,7 +477,10 @@ const OSM_STREETS_US_261220 = {
     superseded_by: "a newer OpenStreetMap extract, which exists continuously",
     superseded_from: null,
     note:
-      "7,309,828 named streets over 84,102 of the pack's 84,415 tracts, 7,326,330 km of road. "
+      "7,309,828 named streets over 84,102 of the pack's 84,415 tracts, 7,405,128 km of named "
+      + "street and 13,731,269 km of road including the unnamed. Both totals are summed in "
+      + "arbitrary precision: the measures are stored as `real`, so a floating-point sum of "
+      + "either is low by about one per cent and is not reproducible run to run. "
       + "Built from 40,612,264 ways, every one of which was kept: 7,700,742 pieces were merged "
       + "and 390,914 of them pruned as stubs shorter than 25 m belonging to a longer street of "
       + "the same name, which is 5.1% of the pieces and no whole street. 26,330 ways fell "
