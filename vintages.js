@@ -432,6 +432,41 @@ const GEONAMES_SG_261130 = {
   },
 };
 
+// THE UNITED STATES STREETS EXTRACT, 23 December 2026. Pinned on the run that built it rather
+// than retrofitted, which is what ZA's two entries above could not be and what ZW's was.
+//
+// THE PIN IS WORTH MORE HERE THAN ANYWHERE ELSE IN THIS FILE, because of what this extract costs
+// to fetch and to process: 12.3 GB of pbf, 40.6 million ways, and a build that ran 6 h 23 min end
+// to end on a workstation. Geofabrik keeps dated extracts and expires them; `us-latest.osm.pbf`
+// would have been the easy URL and is the one that cost `mdb-zaf-2020` its reproducibility
+// forever. A re-ingest that silently picked up a different week of OpenStreetMap would move the
+// meaning of a layer a host is already reading, and the guard in ingest-streets.js compares this
+// pin against the pbf header and REFUSES rather than warning.
+//
+// THE BOUNDARIES AND THE STREETS ARE DELIBERATELY DIFFERENT VINTAGES, and this is the first pack
+// where that gap is wide enough to matter on a screen. TIGER/Line is vintage 2026 at all three
+// held levels, read from the shapefiles' own ISO 19115 title; the streets are 2026-12-20. Nothing
+// in this pack says they were drawn on the same day, and the note below says so rather than
+// leaving a host to assume a single national snapshot.
+const OSM_STREETS_US_261220 = {
+  ST: {
+    vintage: "2026-12-20",
+    vintage_source:
+      "read: osmosis_replication_timestamp 2026-12-20T21:21:20Z recorded by ingest-streets.js "
+      + "from the header of us-261220.osm.pbf, sha256 4411c0a7\u2026, 12,341,389,968 bytes",
+    superseded_by: "a newer OpenStreetMap extract, which exists continuously",
+    superseded_from: null,
+    note:
+      "7,309,828 named streets over 84,102 of the pack's 84,415 tracts, 7,326,330 km of road. "
+      + "Built from 40,612,264 ways, every one of which was kept: 7,700,742 pieces were merged "
+      + "and 390,914 of them pruned as stubs shorter than 25 m belonging to a longer street of "
+      + "the same name, which is 5.1% of the pieces and no whole street. 26,330 ways fell "
+      + "outside every tract -- territories and waters this pack holds no cell for, not gaps "
+      + "inside one. A DIFFERENT vintage from this generation's boundaries, which are TIGER/Line "
+      + "2026: a host rendering a street beside a tract outline is rendering two dates.",
+  },
+};
+
 const SUPERSESSIONS = {
   SG: {
     "sg-mp-2019": {
@@ -525,6 +560,19 @@ const SUPERSESSIONS = {
       // -- so the fact was in the pack, in a shape the one reader of it could not see. A host
       // asking what a tier means reads that endpoint, and got a blank.
       places_osm: OSM_PLACES_261019,
+    },
+  },
+  // THE UNITED STATES, and only the streets layer. The three TIGER/Line levels are deliberately
+  // absent for the reason `polygons_adm` is absent under ZW and IN: ingest-osm-places.js aside,
+  // the tiger ingest READS its year from the ISO 19115 metadata title of the shapefiles and
+  // writes it, so curating 2026 here would assert a year that is already a read fact and let the
+  // two disagree with nothing to catch it. docs/DESIGN-us-pack.md records that as an exemption
+  // naming this pack rather than as a gap. `lines_streets` is the opposite case: its source moves
+  // continuously, so the pin is the only thing standing between a re-ingest and a silent change
+  // of meaning.
+  US: {
+    "census-tiger-2026": {
+      lines_streets: OSM_STREETS_US_261220,
     },
   },
 };

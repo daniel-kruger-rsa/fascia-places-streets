@@ -338,18 +338,48 @@ const GEONAMES_CCBY = {
 // could have caught it: every check here asks whether the record matches the credit objects, and
 // the credit objects were the thing that was out of date. They matched perfectly.
 //
-// WHAT IS STILL OPEN IS NAMED RATHER THAN IMPLIED BY A BLANK. The repackaging display duty --
-// what the statement must say, and what counts as comparable visibility when the product is a
-// JSON response -- went to them on 17 December and has not been answered. A host reading these
-// cells now learns that the copyright question is closed and that one question is not, which is
-// the opposite of being told to come and ask about something already settled.
-// `statement` IS THEIRS, VERBATIM, AND IS NOT THE TEXT WE PROPOSED TO THEM. Section 1.1 asks that
-// a repackager display a conspicuously placed statement, and docs/LETTER-census-repackaging-and-derived-counts.md
-// asks what satisfies that for a JSON API and offers wording of ours. That wording is NOT here and
-// must not arrive here before they answer: `statement` is defined at the top of this file as the
-// acknowledgement in the rights holder's own words, and ours are not theirs. What is here is the
-// Bureau's own disclaimer and citation sentences, which are owed on a licence screen whatever they
-// reply.
+// NOTHING IS OUTSTANDING WITH THE BUREAU, AND THESE CELLS SAID OTHERWISE FOR FIVE DAYS.
+//
+// WHAT HAPPENED. Both licences ended "The repackaging display duty is asked and unanswered". The
+// Geography Division ANSWERED it on 18 December 2026 -- "This statement is complete" of the
+// section 1.1 statement we proposed, and "Yes, this satisfies our criteria" of the per-response
+// credit -- and docs/LETTER-census-repackaging-and-derived-counts.md records the reply in full and
+// states in terms: "Nothing is outstanding with the Census Bureau." The sentence stayed in these
+// two strings until 23 December, reached production in pack_meta, reached the published reference,
+// the published examples and the published provenance, and went to a host in a note on
+// 22 December. It was caught by someone on our side asking why the attributions were not all
+// answered for the United States; they were, and this code was the thing still saying otherwise.
+//
+// THE SAME TWO CELLS HAD THIS FAULT CORRECTED FIVE DAYS EARLIER, WHICH IS THE PART TO SIT WITH.
+// Contract 0.48.4, on 21 December, exists for it: these cells read "Not recorded. Ask us before
+// relying on it" FOR A WEEK AFTER THE CUSTODIAN HAD ANSWERED, and that release says so in those
+// words. The repair rewrote the string and left the next sentence in it stale for the identical
+// reason, three days after its own answer had arrived. A fix and the fault it was a fix for were
+// in the same string, at the same time, written by the same hand.
+//
+// WHY A DATE WOULD NOT HAVE SAVED IT, which is the conclusion a first attempt at this got wrong.
+// On 22 December docs/DESIGN-us-pack.md argued the fault was that the claim carried no date, and
+// planned to date it. Dating a false sentence makes it a precisely dated false sentence. The
+// evidence that note leaned on -- that the first host to quote the claim had to supply the date
+// for the quote to say anything -- is real and is still worth keeping, but it was read as
+// "this needs a date" when it also showed that nobody, us included, was checking whether it was
+// still true. The control that catches this is not a date format.
+//
+// WHAT THERE IS NO CHECK FOR, STATED PLAINLY. No instrument in this tree can ask whether a
+// custodian has replied; scripts/generate-provenance.js compares these objects against a document
+// we also write. Both are ours. The one external record is the letter file, and the letter file
+// was right. So the gap is between a correspondence record and a code constant, and the only thing
+// that closes it is reading the former before editing the latter.
+//
+// WHAT IS STILL THE HOST'S TO DO, and it is not an open question. Section 1.1 asks a repackager to
+// display a conspicuously placed statement; the Bureau approved ours. It is NOT in `statement`,
+// because `statement` is defined at the top of this file as the acknowledgement in the rights
+// holder's OWN words, and that text contains a sentence of ours -- "Fascia Places is not a Census
+// Bureau product" -- which we offered to drop and which the Bureau asked us to keep, for their own
+// reason. Approved by them is not authored by them, and the distinction is the whole reason the
+// question was asked. The licence therefore tells a host the statement exists and to ask for it.
+// Carrying it in the pack is a contract question, not a credit one.
+//
 const US_CENSUS_TIGER = {
   source: "U.S. Census Bureau",
   text: "Boundaries: U.S. Census Bureau, TIGER/Line\u00ae Shapefiles, 2026",
@@ -358,8 +388,9 @@ const US_CENSUS_TIGER = {
     "No copyright: a work of the United States Government, Title 17 U.S.C. Section 105, "
     + "confirmed by the Geography Division on 2026-12-14. Cite the Census Bureau as the "
     + "geography source; TIGER/Line is their registered trademark. The Census Data API terms "
-    + "of service do NOT reach the shapefile downloads. The repackaging display duty is asked "
-    + "and unanswered",
+    + "of service do NOT reach the shapefile downloads. The section 1.1 repackaging statement "
+    + "was confirmed complete by the Geography Division on 2026-12-18 -- a repackager must "
+    + "display it; ask us for the approved wording. Nothing is outstanding with the Bureau",
   statement:
     "Copyright protection is not available for any work of the United States Government "
     + "(Title 17 U.S.C., Section 105). Thus, you are free to reproduce census materials as you "
@@ -401,7 +432,8 @@ const US_CENSUS_DECENNIAL_2020 = {
     "No copyright: a work of the United States Government, Title 17 U.S.C. Section 105, "
     + "confirmed by the Geography Division on 2026-12-14. Cite the Census Bureau as the "
     + "source. Free to produce data for their geographies and share it with third parties. "
-    + "The repackaging display duty is asked and unanswered",
+    + "The Geography Division confirmed on 2026-12-18 that this citation satisfies their "
+    + "criteria. Nothing is outstanding with the Bureau",
   statement:
     "Copyright protection is not available for any work of the United States Government "
     + "(Title 17 U.S.C., Section 105). Thus, you are free to reproduce census materials as you "
