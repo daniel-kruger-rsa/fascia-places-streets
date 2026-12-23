@@ -351,6 +351,21 @@ async function main() {
       )
     : { rowCount: 0 };
 
+  // THE PRUNE PLANS AGAINST THIS TABLE, and until this line it planned against statistics
+  // describing the table as it was BEFORE the merge above inserted its rows. Every staging
+  // table here is analysed for exactly this reason (streets_src, sp_parts, clipped); streets
+  // itself was the one that was not, and it is the only one the planner reads mid-transaction
+  // with millions of rows it cannot yet see. Measured on ZA 2026-12-23: stale statistics cost
+  // 1,769,734 and plan a per-row index probe believing it returns one row; fresh statistics
+  // cost 243,549. South Africa absorbs that because its name groups average 1.9 rows and peak
+  // at 408, so a wrong estimate stays cheap. The United States is where it bites: one
+  // norm_name such as "main street" spans the whole country, so the probe the planner costs
+  // at one row returns thousands, and the prune ran four hours without finishing.
+  // A GIN index on osm_ids was tried first and is NOT the fix: with fresh statistics the
+  // planner never chose it, and the plan cost was the same to within 8% whether it existed
+  // or not. The overlap stays a filter; the estimate was the whole problem.
+  await client.query("ANALYZE streets");
+
   const pruned = await client.query(
     `DELETE FROM streets a
      WHERE a.generation = $1 AND a.length_m < $2
