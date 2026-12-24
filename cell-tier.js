@@ -58,11 +58,18 @@ const FLOOR_BY_COUNTRY = {
   // South Africa's census sub-place, which is where this whole vocabulary came from. 24,743 of
   // them in stats-sa-2022.
   ZA: "subplace",
-  // India: Survey of India's Administrative Boundary Database village/town polygons, loaded as
-  // `subplace`. Unlike Singapore's this is not a fudge -- an ABDB village IS the finest official
-  // cell -- but it is still a South African word for an Indian tier, and it is here so that the
-  // day it gets its own kind name this is the one line that changes.
-  IN: "subplace",
+  // India: Survey of India's Administrative Boundary Database village/town polygons. THIS IS THE
+  // LINE THAT CHANGED, 24 December 2026, and the entry said so in advance: it read `subplace` and
+  // ended "it is here so that the day it gets its own kind name this is the one line that
+  // changes". That day arrived one release after Singapore's, in contract 0.54.0, and the
+  // prediction held -- this is the one line, because every consumer reads the floor from here.
+  //
+  // It was never the fudge Singapore's was. An ABDB village IS India's finest official cell, so
+  // the tier was right and only the word was wrong: a South African census term for a revenue
+  // village that the Survey of India publishes as VILLAGE BOUNDARY and calls a Village. No
+  // area_id moved with it either, for the same reason as Singapore -- a village seeds on
+  // `fascia-in-vill:<lgd_code>`, the custodian's own code, and the seed was always named `vill`.
+  IN: "village",
   // SINGAPORE: THE MASTER PLAN 2019 SUBZONE, UNDER ITS OWN NAME SINCE 24 DECEMBER 2026. This
   // entry said `subplace` and called itself an admission for three weeks, on the stated grounds
   // that "retiring it means reloading Singapore's three tiers under their own names, which
@@ -200,8 +207,13 @@ async function assertFloorLoaded(client, country, generation) {
 // list named `mainplace` and `province`, Singapore stopped using both in the same commit, and a
 // Singapore locality falling outside every subzone would have walked straight past its Planning
 // Area and its Region to find no parent at all. 1,227 localities are loaded for the pack.
+// `village` JOINED IT ON 24 December 2026 TOO, with India's own rename one release later. It is
+// the floor of the only pack that holds it, so `parentKinds` strips it straight back out again for
+// India and it is dead weight there -- it is in the list for the country that holds villages
+// WITHOUT them being its floor, which is the case this list exists for and the case nobody
+// remembered for Zimbabwe.
 const COARSER_PARENTS = [
-  "subplace", "planning_area", "subdistrict", "municipality", "district", "province", "state", "region",
+  "village", "subplace", "planning_area", "subdistrict", "municipality", "district", "province", "state", "region",
 ];
 function parentKinds(country, generation) {
   const floor = floorKind(country, generation);
