@@ -173,7 +173,13 @@ async function assertFloorLoaded(client, country, generation) {
 // belong, silently, with every locality reported under the wrong cell. Putting the declared
 // floor at the front fixes that for any country without anyone having to remember to extend a
 // list, and it is a no-op for the three countries whose floor is already first.
-const COARSER_PARENTS = ["subplace", "subdistrict", "municipality", "district", "province"];
+// `state` IS IN THIS LIST FROM 24 December 2026, when India's ADM1 stopped being a `province`.
+// It is the same defect this comment was already about, one country along: the list named every
+// ADM1 word in use when it was written, India's ADM1 changed word, and nothing here would have
+// said so. An Indian locality that falls outside every village, taluk and district would have
+// found no parent at all rather than its State. Two words now sit at ADM1 because two countries
+// use two words; `parentKinds` removes whichever is the declared floor and keeps the rest.
+const COARSER_PARENTS = ["subplace", "subdistrict", "municipality", "district", "province", "state"];
 function parentKinds(country, generation) {
   const floor = floorKind(country, generation);
   return [floor, ...COARSER_PARENTS.filter((k) => k !== floor)];
