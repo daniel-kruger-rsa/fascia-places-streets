@@ -7,8 +7,11 @@
 // stopped being true twice:
 //
 //   Singapore  loaded its Master Plan Subzones AS `subplace` -- 332 of them -- because that is
-//              what the code demanded. A Master Plan Subzone is not a sub-place; the pack says
-//              it is, so that ingest-streets.js would run.
+//              what the code demanded. A Master Plan Subzone is not a sub-place; the pack said
+//              it was, so that ingest-streets.js would run. FIXED 24 DECEMBER 2026: the floor is
+//              `subzone`, and Singapore's other two tiers moved with it. What this file said
+//              stood in the way -- that retiring the fudge changes every Singapore area_id --
+//              was wrong, and the SG entry below carries the measurement.
 //   Zimbabwe   has no sub-place tier at all. Its finest cell is a ward, and that is not a
 //              preference: geoBoundaries 404s ZWE ADM4 and ADM5 in all three releases, the
 //              authoritative OCHA COD states its own structure as three levels, and HDX
@@ -40,9 +43,11 @@
 //   "the kind with no children"        `locality` has no children and is not official: it is
 //                                      named by OpenStreetMap, by no government. A floor that
 //                                      can drift to an unofficial tier is worse than a literal.
-//   "the finest ADM level held"        Singapore's three tiers are loaded as province/mainplace/
-//                                      subplace, so this returns the fudge rather than exposing
-//                                      it.
+//   "the finest ADM level held"        Singapore's three tiers were loaded as province/mainplace/
+//                                      subplace until 24 December 2026, so this returned the
+//                                      fudge rather than exposing it. The derivation is still
+//                                      wrong for the next pack that borrows a word, and the
+//                                      point of the objection is that nothing would say so.
 //
 // A floor is a judgement about what a pack is FOR. It gets written down.
 "use strict";
@@ -58,14 +63,25 @@ const FLOOR_BY_COUNTRY = {
   // cell -- but it is still a South African word for an Indian tier, and it is here so that the
   // day it gets its own kind name this is the one line that changes.
   IN: "subplace",
-  // SINGAPORE, AND THIS ENTRY IS AN ADMISSION. The Master Plan 2019 Subzone is loaded as
-  // `subplace` because ingest-streets.js demanded the word. Declaring it here does not fix that
-  // -- the rows still say `subplace` and a host still reads `SP` -- it makes the fudge visible
-  // in one place instead of implied across four method files. Retiring it means reloading
-  // Singapore's three tiers under their own names, which changes every Singapore area_id, and
-  // Singapore is served to a host in test mode. So it is a host note and a migration, not a
-  // line in this table, and it is NOT done here. See docs/DESIGN-sg-pack.md.
-  SG: "subplace",
+  // SINGAPORE: THE MASTER PLAN 2019 SUBZONE, UNDER ITS OWN NAME SINCE 24 DECEMBER 2026. This
+  // entry said `subplace` and called itself an admission for three weeks, on the stated grounds
+  // that "retiring it means reloading Singapore's three tiers under their own names, which
+  // changes every Singapore area_id".
+  //
+  // THE GROUNDS WERE FALSE AND NOTHING HAD CHECKED THEM. A Singapore area_id is md5 of a seed,
+  // and ingest-ura.js seeds them `fascia-sg-region:<edition>:<code>`,
+  // `fascia-sg-plnarea:<edition>:<code>` and `fascia-sg-subzone:<edition>:<code>`. `kind` is in
+  // none of the three. Measured against the loaded pack on 24 December 2026: md5 of
+  // `fascia-sg-plnarea:2019:BM` is 964e8c66-134d-25e9-bfa3-8c4e5b445aeb, and that is the row's
+  // own area_id; DT and MP matched too. So retiring the fudge was an UPDATE of one column on 392
+  // rows, not a reload, and the host's ids, its stored parent chains, its streets and its
+  // building counts all survived it untouched.
+  //
+  // THE REAL COST, which is the one that was never the objection: `subzone` is a new enum member,
+  // and a generated client that validates `kind` strictly rejects an unknown value. That is a
+  // re-vendor for a strict host and the reason contract 0.53.0 is a minor bump. See
+  // docs/DESIGN-sg-pack.md and docs/DESIGN-kind-enum-proposals.md.
+  SG: "subzone",
   // Zimbabwe: the ward, at ADM3, straight from the custodian. The first pack whose floor is not
   // called `subplace`, which is why this file exists.
   ZW: "ward",
@@ -179,7 +195,14 @@ async function assertFloorLoaded(client, country, generation) {
 // said so. An Indian locality that falls outside every village, taluk and district would have
 // found no parent at all rather than its State. Two words now sit at ADM1 because two countries
 // use two words; `parentKinds` removes whichever is the declared floor and keeps the rest.
-const COARSER_PARENTS = ["subplace", "subdistrict", "municipality", "district", "province", "state"];
+// `planning_area` AND `region` JOINED IT ON 24 December 2026, when Singapore's tiers took their
+// own names. This is the same defect a third time and the first one caught before it shipped: the
+// list named `mainplace` and `province`, Singapore stopped using both in the same commit, and a
+// Singapore locality falling outside every subzone would have walked straight past its Planning
+// Area and its Region to find no parent at all. 1,227 localities are loaded for the pack.
+const COARSER_PARENTS = [
+  "subplace", "planning_area", "subdistrict", "municipality", "district", "province", "state", "region",
+];
 function parentKinds(country, generation) {
   const floor = floorKind(country, generation);
   return [floor, ...COARSER_PARENTS.filter((k) => k !== floor)];
