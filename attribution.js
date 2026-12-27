@@ -104,7 +104,7 @@ const URA_SINGAPORE_MASTER_PLAN = {
 // favour on 15 October -- nothing geometric derived from the ABDB leaves the service -- is now the
 // reading their own words require rather than a courtesy of ours.
 //
-// `source` and `text` are unchanged and pinned in scripts/check-credit-strings-pins.js. `license`
+// `source` and `text` are unchanged and pinned in scripts/credit-string-pins.js. `license`
 // is not pinned and IS served, so this moves the wire for an India response -- and India is not in
 // production, so no host has read either version.
 const SURVEY_OF_INDIA_ABDB = {
