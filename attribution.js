@@ -377,8 +377,26 @@ const GEONAMES_CCBY = {
 // holder's OWN words, and that text contains a sentence of ours -- "Fascia Places is not a Census
 // Bureau product" -- which we offered to drop and which the Bureau asked us to keep, for their own
 // reason. Approved by them is not authored by them, and the distinction is the whole reason the
-// question was asked. The licence therefore tells a host the statement exists and to ask for it.
-// Carrying it in the pack is a contract question, not a credit one.
+// question was asked.
+//
+// SO IT HAS A FIELD OF ITS OWN, FROM 0.57.0, AND UNTIL THEN IT HAD NONE. This comment used to end
+// "the licence therefore tells a host the statement exists and to ask for it. Carrying it in the
+// pack is a contract question, not a credit one." The contract question is answered: it is carried,
+// in `repackaging_statement`, declared beside `statement` and distinct from it for the reason above.
+//
+// WHAT THE OLD ANSWER COST, measured on 27 December 2026 rather than supposed. The approved wording
+// appeared ZERO times in the published contract, zero in the published reference and zero in our
+// source record, and was served on nothing. Its only copy outside this repository was in one note
+// to one host -- and that note was the one that went missing for eight days. They searched for it,
+// did not find it, wrote their own notice from the duty rather than from the words, and shipped it.
+// Everything they could fetch told them to ask us, and nothing told them a question was outstanding,
+// so the eight days nobody asked are the eight days the note was absent. "Ask us" is not a way of
+// publishing something. It is a way of finding out later who did not ask.
+//
+// AND IT IS PINNED TO THE CORRESPONDENCE RATHER THAN TO THIS FILE. The comment above already names
+// the gap it has to close -- between a correspondence record and a code constant, closed only by
+// reading the former before editing the latter -- so a check now reads the letter and compares,
+// instead of trusting whoever edits this line next.
 //
 const US_CENSUS_TIGER = {
   source: "U.S. Census Bureau",
@@ -390,7 +408,44 @@ const US_CENSUS_TIGER = {
     + "geography source; TIGER/Line is their registered trademark. The Census Data API terms "
     + "of service do NOT reach the shapefile downloads. The section 1.1 repackaging statement "
     + "was confirmed complete by the Geography Division on 2026-12-18 -- a repackager must "
-    + "display it; ask us for the approved wording. Nothing is outstanding with the Bureau",
+    + "display it, and from 0.57.0 it is on this credit as `repackaging_statement` rather than "
+    + "something to ask for. Nothing is outstanding with the Bureau",
+  // THE SECTION 1.1 STATEMENT, APPROVED AND NOT AUTHORED. See the comment above this constant for
+  // why it is not in `statement`. Reproduced from the letter of 17 December 2026 that the Geography
+  // Division answered on 18 December with "This statement is complete", with ONE SUBSTITUTION THAT
+  // IS OURS AND IS NOT YET CONFIRMED BY THE BUREAU: the letter writes the registered-trademark mark
+  // as `(R)` and this string writes it as `\u00ae`.
+  //
+  // WHAT THAT SUBSTITUTION IS NOT. It is NOT a rendering artifact of our record. This was written
+  // on 27 December 2026 claiming it was -- that the letter said `(R)` only because the note lint
+  // holds a sent body to ASCII, so `\u00ae` was simply the same mark written properly. That reading
+  // is refuted by the lint's own comment, which has said since it was written that a body is to be
+  // WRITTEN in ASCII and not transformed on the way out, because the file IS the record of what the
+  // recipient received and a fold at extraction would quietly make that false. So the Bureau was
+  // shown `(R)`. "This statement is complete" was said about a string containing `(R)`.
+  //
+  // WHY THE SUBSTITUTION IS STILL MADE. The Bureau's own publications write the mark as `\u00ae`,
+  // and the `statement` field below -- quoted from their documentation rather than drafted by us --
+  // carries `TIGER/Line\u00ae`. Serving `(R)` beside a `text` field that carries the mark would
+  // print one holder's mark two ways in one response. The substitution is almost certainly
+  // immaterial, and "almost certainly" is the exact register this file exists to refuse, so it is
+  // recorded as a decision of ours rather than as a property of the approved text. A letter asking
+  // the Bureau which form the approval covers is owed; until it is answered, this is us having
+  // chosen, and a host reading the field should know that two characters of it are our choice.
+  //
+  // FOUND BY A HOST, not by us: they diffed their displayed notice against the one in our letter,
+  // found the mark was the ONLY difference in 644 characters, and declined to change two characters
+  // on a guess about which form was approved. They were right to refuse, and right that it is ours
+  // to say rather than theirs to infer.
+  repackaging_statement:
+    "This service redistributes data derived from the U.S. Census Bureau's TIGER/Line\u00ae "
+    + "Shapefiles. TIGER/Line\u00ae is a registered trademark of the U.S. Census Bureau. Fascia "
+    + "Places is not a Census Bureau product, and the Census Bureau has not reviewed or approved "
+    + "it. The boundary information is for statistical data collection and tabulation purposes "
+    + "only; its depiction and designation for statistical purposes does not constitute a "
+    + "determination of jurisdictional authority or rights of ownership or entitlement, and it is "
+    + "not a legal land description. No warranty is made by the Census Bureau as to the positional "
+    + "or attribute accuracy of the data.",
   statement:
     "Copyright protection is not available for any work of the United States Government "
     + "(Title 17 U.S.C., Section 105). Thus, you are free to reproduce census materials as you "
