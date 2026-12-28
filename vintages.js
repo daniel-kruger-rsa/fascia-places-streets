@@ -622,6 +622,27 @@ const SUPERSESSIONS = {
         MP: { ...URA_MP_2025 },
         SP: { ...URA_MP_2025 },
       },
+      // THE SAME TWO SNAPSHOTS AS THE 2019 GENERATION, AND THE SAME CONSTANTS, NOT COPIES OF
+      // THEM. One regional extract of 29 November 2026 and one GeoNames dump of 30 November 2026
+      // are the data this machine holds; what differs between the generations is which cell each
+      // point falls in, which is a property of the boundaries and not of the snapshot. Pointing
+      // both generations at one constant is the only arrangement in which they cannot come to
+      // disagree about what OpenStreetMap said that day -- and this file's most repeated defect
+      // is two copies of one fact.
+      //
+      // IT ALSO MEANS THE IDS ARE THE SAME IN BOTH GENERATIONS, which is correct and is worth
+      // stating because it looks like a collision. `fascia-loc:<vintage>:<type>/<osm_id>` seeds
+      // on the extract date, so a locality carries one id across both; every table here is keyed
+      // by (..., generation), so the 2025 rows sit beside the 2019 rows rather than over them.
+      // Checked against schema.sql before the first load rather than discovered by a constraint
+      // violation: areas is PRIMARY KEY (area_id, generation), geonames (geoname_id, generation),
+      // streets (street_id, generation), buildings (building_id, generation, country).
+      //
+      // ST AND THE BUILDING COUNTS ARE STILL ABSENT HERE, on the 2019 entry's reasoning and not
+      // by omission: ingest-streets.js reads the ST vintage out of the pbf header and writes it
+      // itself, so pinning it in this file would be the second copy that comment warns about.
+      places_osm: OSM_PLACES_SG_261129,
+      points_geonames: GEONAMES_SG_261130,
     },
   },
 
