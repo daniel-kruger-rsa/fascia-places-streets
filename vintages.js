@@ -332,19 +332,27 @@ const URA_MP_2019 = {
     + "(No Sea)\", Urban Redevelopment Authority via data.gov.sg; coverageStart 2021-09-10, "
     + "lastUpdatedAt 2025-12-03",
   superseded_by:
-    "Master Plan 2025 exists and publishes no subzone boundary, so for THIS layer 2019 is not "
-    + "superseded. A later subzone edition would supersede it; MP2025's planning-area and region "
-    + "layers do not, because this pack derives those two tiers from the subzone file rather than "
-    + "reading them. ONE IS COMING AND IS NOT HERE: on 8 December 2026 URA's Physical Planning "
-    + "group told us by email that they are working with the data.gov.sg team to publish the "
-    + "Master Plan 2025 subzone boundary dataset, and to check back in one to two weeks. That is "
-    + "the custodian speaking for its own plans, and it is still not a published file -- this "
-    + "layer is superseded on the day a 2025 subzone dataset exists to read, and not on the day "
-    + "one was promised. The estimate was offered unprompted; we asked for no date.",
+    "SUPERSEDED BY THE MASTER PLAN 2025 SUBZONE BOUNDARY (NO SEA), dataset "
+    + "d_704b5fbe9ee060fee8c73287ea023668, published by URA through data.gov.sg on 11 December "
+    + "2026. This entry said the opposite until 28 December 2026 -- \"Master Plan 2025 exists and "
+    + "publishes no subzone boundary, so for THIS layer 2019 is not superseded\" -- and it carried "
+    + "its own test: this layer is superseded on the day a 2025 subzone dataset exists to read. "
+    + "That day was 11 December and nothing here went back to look for seventeen days. The file "
+    + "was read on 28 December 2026: 3,339,013 bytes, sha256 b5cab26d72d4..., 332 subzones in 55 "
+    + "planning areas and 5 regions, EPSG:4326 with no crs declared, the same attribute names this "
+    + "ingest reads. MP2025's planning-area and region layers still do not supersede anything "
+    + "here, because this pack derives those two tiers from the subzone file rather than reading "
+    + "them.",
   superseded_from: null,
   note:
     "URA calls these boundaries indicative and notes that planning boundaries may not coincide "
-    + "with existing developments for some areas. 2019 IS THE NEWEST SUBZONE EDITION PUBLISHED, "
+    + "with existing developments for some areas. 2019 WAS THE NEWEST SUBZONE EDITION PUBLISHED "
+    + "UNTIL 11 DECEMBER 2026, and the measurement behind that sentence is kept below because its "
+    + "date is what makes it readable: it was true when measured and stopped being true nine days "
+    + "later. The 2025 subzone layer is dataset d_704b5fbe9ee060fee8c73287ea023668, read on "
+    + "28 December 2026, and Changi Bay -- the 9.66 km2 of the gap recorded below -- is a single "
+    + "subzone of 11.63 km2 in it against 1.97 km2 here, which is the difference arriving in the "
+    + "data rather than being argued about. AS MEASURED ON 2 DECEMBER 2026: "
     + "measured 2 December 2026 against the custodian's own catalogue rather than inferred from a "
     + "search: all 5,611 datasets were read from api-production.data.gov.sg/v2, and the subzone "
     + "boundary editions are 1998, 2008, 2014 and 2019. Master Plan 2025 is real -- 54 datasets, "
@@ -490,6 +498,54 @@ const OSM_STREETS_US_261220 = {
   },
 };
 
+// Singapore's cells as Master Plan 2025 subzones, loaded 28 December 2026 -- the edition the 2019
+// entry above spent a month waiting for. A NEW GENERATION BESIDE 2019 AND NOT OVER IT, which is the
+// design this pack was built on: the edition is in the id seed, so a 2025 subzone can never arrive
+// under a 2019 id, and a host pinned to sg-mp-2019 keeps every cell it knows.
+//
+// WHAT superseded_from IS NOT, and the decision nobody has taken. It stays null here for the reason
+// the 2019 entry gives -- URA proclaims no morning on which a published plan stops describing the
+// division, and the earlier editions stay published alongside it -- so `current` is true for BOTH
+// generations. There is an argument the other way: the Master Plan 2025 is gazetted from
+// 2025-12-01, which is the dataset's own coverageStart, and a gazette date is exactly the kind of
+// dated change `superseded_from` exists for. Setting it would flip `current` to false on every
+// sg-mp-2019 layer, which is a change a host branches on, so it is left for Daniel rather than
+// taken quietly here. The contract's own words: `superseded_by` without `superseded_from` means a
+// newer vintage exists upstream and nothing more.
+const URA_MP_2025 = {
+  vintage: "2025",
+  vintage_source:
+    "read: dataset d_704b5fbe9ee060fee8c73287ea023668, \"Master Plan 2025 Subzone Boundary "
+    + "(No Sea)\", Urban Redevelopment Authority via data.gov.sg; published 11 December 2026, "
+    + "coverage from 2025-12-01, the gazette date of the Master Plan 2025. Downloaded "
+    + "28 December 2026 through the catalogue's own poll-download API: 3,339,013 bytes, sha256 "
+    + "b5cab26d72d49278a538f99f724099c74b91d327d6b6b7317a85bd5ae02b50cf -- the byte count URA's "
+    + "catalogue reported on 26 December, so the file read is the file advertised.",
+  superseded_by:
+    "No later subzone edition exists. URA publishes named editions -- 1998, 2008, 2014, 2019, "
+    + "2025 -- and a new edition is an event rather than a drift, so this layer is superseded on "
+    + "the day a later subzone dataset exists to read, and not on the day one is announced. That "
+    + "test is written here deliberately: the 2019 entry carried the same sentence, passed it on "
+    + "11 December 2026, and nothing noticed until a letter to the custodian was being checked.",
+  superseded_from: null,
+  note:
+    "URA calls these boundaries indicative and notes that planning boundaries may not coincide "
+    + "with existing developments for some areas, which is unchanged from 2019 and is the "
+    + "custodian's own characterisation rather than a hedge of ours. STRUCTURE MEASURED FROM THE "
+    + "FILE on 28 December 2026, not inferred: 332 subzones, 55 planning areas, 5 regions -- the "
+    + "same counts as 2019, so the division is stable in count while boundaries moved -- and "
+    + "796.90 km2 of land by the sum of the file's own SHAPE.AREA, which is the denominator the "
+    + "0.37.0 coverage figure used for MP2025's planning areas. The two MP2025 layers therefore "
+    + "agree on total land, which is what they must do if subzones partition planning areas. "
+    + "WHAT MOVED: Changi Bay is one subzone of 11.63 km2 against 1.97 km2 in the 2019 edition, "
+    + "+9.66 km2, which is exactly the Changi Bay figure in the cells_uncovered measurement "
+    + "recorded on the 2019 entry -- so the gap this pack reported against MP2025's planning "
+    + "areas is the 2019-to-2025 difference, and loading this edition closes it rather than "
+    + "measuring it again. The Singapore Open Data Licence permits the agency to issue new "
+    + "versions of the licence itself, with continued use counting as acceptance, so the licence "
+    + "version is recorded beside the data as it is for 2019.",
+};
+
 const SUPERSESSIONS = {
   SG: {
     "sg-mp-2019": {
@@ -513,6 +569,20 @@ const SUPERSESSIONS = {
       },
       places_osm: OSM_PLACES_SG_261129,
       points_geonames: GEONAMES_SG_261130,
+    },
+
+    // THE SAME THREE OFFICIAL LEVELS FROM ONE FILE, and nothing else. places_osm and
+    // points_geonames are deliberately absent rather than copied from the 2019 entry: this
+    // generation holds no localities and no GeoNames points until those ingests are run against
+    // it, and a vintage is a claim about data held HERE. Copying them across would be the exact
+    // defect the 2019 entry's own comment describes -- a level that reads as present because its
+    // metadata does.
+    "sg-mp-2025": {
+      polygons_ura_mp: {
+        ADM1: { ...URA_MP_2025 },
+        MP: { ...URA_MP_2025 },
+        SP: { ...URA_MP_2025 },
+      },
     },
   },
 
