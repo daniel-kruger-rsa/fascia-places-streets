@@ -343,7 +343,33 @@ const URA_MP_2019 = {
     + "ingest reads. MP2025's planning-area and region layers still do not supersede anything "
     + "here, because this pack derives those two tiers from the subzone file rather than reading "
     + "them.",
-  superseded_from: null,
+  // THE GAZETTE DATE, READ FROM URA'S OWN CIRCULAR AND NOT INFERRED FROM THE CATALOGUE. Circular
+  // URA/PB/2025/12-PPG, "GAZETTE OF MASTER PLAN 2025", dated 1 December 2025 and signed by the
+  // Group Director (Physical Planning) for the Chief Executive Officer: "The Master Plan 2025 is
+  // officially gazetted on 01 December 2025", Effective Date "With immediate effect". Read from
+  // ura.gov.sg/guidelines/circulars/ppg25-12/ on 28 December 2026. It agrees with the
+  // `coverageStart 2025-12-01` on the 2025 dataset, which is what this file had until then -- and
+  // a catalogue field we interpreted as a gazette date was an inference stated as a fact. The
+  // difference between the two is the difference this file's header is about, so the circular is
+  // cited and the catalogue is the corroboration rather than the source.
+  //
+  // WHY A DATE BELONGS HERE AT ALL, when the OSM locality tier deliberately has none. "In force"
+  // is a real idea for this layer: the Master Plan is the statutory land use plan under the
+  // Planning Act, gazetted, and the subzone division is the division OF that plan. When MP2025
+  // was gazetted the 2019 division stopped being the division in force. That puts this layer with
+  // the MDB wards, not with the localities -- and the ward entry above writes its supersession
+  // off a proclamation in exactly the same way. URA calling the boundaries indicative is a
+  // caveat about where a line falls, not about which plan governs.
+  //
+  // WHAT IT DOES TO WHAT A HOST SEES, STATED PLAINLY BECAUSE IT IS NOT SMALL. `current` is
+  // computed per request as `!(superseded_from <= today)`, so every ADM1/MP/SP entry of
+  // `sg-mp-2019` now answers `current: false` -- on the DEFAULT Singapore generation, to every
+  // host that asks. That is true and has been true since 1 December 2025: this layer has not
+  // described the plan in force for thirteen months, including every month in which this file
+  // asserted 2019 was the newest edition and the API served `current: true`. The date does not
+  // create that; it stops concealing it. The remedy is to finish the `sg-mp-2025` pack and move
+  // the default, not to leave this null.
+  superseded_from: "2025-12-01",
   note:
     "URA calls these boundaries indicative and notes that planning boundaries may not coincide "
     + "with existing developments for some areas. 2019 WAS THE NEWEST SUBZONE EDITION PUBLISHED "
@@ -527,6 +553,19 @@ const URA_MP_2025 = {
     + "the day a later subzone dataset exists to read, and not on the day one is announced. That "
     + "test is written here deliberately: the 2019 entry carried the same sentence, passed it on "
     + "11 December 2026, and nothing noticed until a letter to the custodian was being checked.",
+  // THE SAME GAZETTE DATE FROM THE SAME CIRCULAR IS THE OTHER HALF OF THIS SWAP, AND THIS FILE
+  // CANNOT SAY IT. The 2019 entry's `superseded_from` and this layer's start are one fact read
+  // once: MP2025 was gazetted on 1 December 2025 with immediate effect, so that is the day the
+  // 2019 division stopped being in force and this one started. `effective_from: "2025-12-01"` was
+  // written here on 28 December 2026 and taken out again the same hour, because `packVintagesFor`
+  // below whitelists six keys and `effective_from` is not one of them -- the only `effective_from`
+  // the API serves is written by ingest-mdb-wards.js, read per feature out of the MDB's own
+  // delimitation dates. A curated entry can therefore say when its layer STOPPED describing what
+  // is in force and not when it STARTED, which is asymmetric and is a gap rather than a decision.
+  // Leaving the key here would have been a fact recorded where its only reader cannot see it --
+  // the defect this file's vintage_source comment describes, committed in the file that describes
+  // it. Widening the shape is a separate change with its own example-coverage consequences, so
+  // the date stays in vintage_source prose above until that is decided.
   superseded_from: null,
   note:
     "URA calls these boundaries indicative and notes that planning boundaries may not coincide "
