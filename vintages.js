@@ -442,7 +442,21 @@ const URA_MP_2019 = {
     + "coordinate in it resolves to no cell. Measured as ST_Difference of MP2025's planning areas "
     + "(d_2cc750190544007400b2cfd5d7f53209) against ST_Union of this generation's subzones, on "
     + "::geography; like-for-like between two no-sea editions, and not a claim that the difference "
-    + "is all dry land.",
+    + "is all dry land. "
+    + "IT CANNOT BE RECOMPUTED AGAINST MP2025'S OWN SUBZONES, established 29 December 2026 when "
+    + "the attempt was made. d_2cc750190544007400b2cfd5d7f53209 is URA's SEPARATE planning-area "
+    + "dataset; that id occurs nowhere else in this tree because we do not load it. The sg-mp-2025 "
+    + "pack reads BOTH its subzones and its planning areas from one file, "
+    + "d_704b5fbe9ee060fee8c73287ea023668, dissolving the planning areas from the subzones in it -- "
+    + "so differencing those two is a self-comparison. Run on the dev stack, whose MP2025 layers "
+    + "name the same source dataset production serves, it returns a MultiPolygon of 8.5e-06 m2 of "
+    + "boundary slivers against totals agreeing to 3e-05 m2 (796,900,577.6637115 against "
+    + "796,900,577.6637429), which is what dissolving guarantees and not a finding about coverage. "
+    + "Serving that zero would read as no gap against MP2025's planning areas while meaning the "
+    + "subzones agree with themselves, so cells_uncovered is null on sg-mp-2025 rather than 0. "
+    + "BOTH NAIVE READINGS OF THAT RESULT MISLEAD, in opposite directions: ST_IsEmpty reports that "
+    + "a difference exists, and rounding to six decimals reports exactly zero. The like-for-like "
+    + "successor to the 12.13 km2 figure needs d_2cc750190544007400b2cfd5d7f53209 loaded.",
   // THE MEASUREMENT LIVES IN THE NOTE BECAUSE NOTHING ELSE HERE SURVIVES. packVintagesFor()
   // projects every entry onto six keys -- vintage, vintage_source, superseded_by, superseded_from,
   // supersession_note, supersession_source -- and silently drops the rest. Five
