@@ -217,22 +217,55 @@ async function main() {
     // THE COUNT GOES WHERE EVERY OTHER MEASURE LIVES, and crowding does not. area_stats already
     // holds a row per cell from the derive step, so this updates rather than inserts: a building
     // count is one measure of a cell, not a cell of its own.
-    const updated = await client.query(
-      `UPDATE area_stats s
-          SET buildings = c.n
-         FROM (SELECT area_id AS cell, count(*) AS n
-                 FROM buildings WHERE generation = $1 AND country = $2 AND area_id IS NOT NULL
-                GROUP BY 1) c
-        WHERE s.generation = $1 AND s.area_id = c.cell`,
-      [generation, country],
-    );
-    // Cells with no footprint inside them are a measured zero, not an absence: the extract covered
-    // them and nothing was there. Left as 0 rather than null so a host can tell the two apart.
-    await client.query(
-      `UPDATE area_stats s SET buildings = 0
-        WHERE s.generation = $1 AND s.buildings IS NULL
-          AND EXISTS (SELECT 1 FROM areas a WHERE a.area_id = s.area_id AND a.generation = $1
-                        AND a.country = $2 AND a.kind = $3)`,
+    //
+    // THIS WAS TWO STATEMENTS UNTIL 29 DECEMBER 2026 AND THE SECOND ONE ZERO-FILLED ONLY
+    // `WHERE s.buildings IS NULL`, WHICH IS HOW SIXTEEN STRUCTURES THAT DO NOT EXIST WERE SERVED.
+    // The first statement writes a count to every cell the footprints fall in; the second was
+    // meant to say what its own comment still says below -- a cell the extract covered and found
+    // nothing in is a measured zero, not an absence. But a cell carrying a count from an EARLIER
+    // run is not NULL, so it was matched by neither statement and kept that count. Singapore's
+    // 2025 pack was built with the Google ingest by mistake, the rows were deleted and
+    // `ingest-buildings-osm.js` re-run, and PULAU SELETAR and LORONG HALUS went on reporting 5 and
+    // 11 structures against zero rows -- which moved the published `buildings_any` from 329/332 to
+    // 331/332, 0.9910 to 0.9970, and was reported as the 2025 edition covering more of the city
+    // than the 2019 one. docs/DESIGN-sg-pack.md has the account.
+    //
+    // ONE STATEMENT NOW, over the pack's floor cells, writing `coalesce(c.n, 0)`: a cell the
+    // aggregate does not mention is written zero rather than skipped, so no earlier run's value
+    // can survive a re-run. It costs no extra scan -- `c` is the aggregate the old first statement
+    // already computed, lifted into a CTE so the row count can be read off it as well.
+    //
+    // RESTRICTING THE WRITE TO THE FLOOR KIND LOSES NOTHING, measured rather than assumed: every
+    // generation in the dev stack carries `buildings` on exactly one kind, and it is that pack's
+    // floor every time -- SG subzone 332, ZA subplace 22,117 and 24,660, ZW ward 1,961. Buildings
+    // are assigned to `sp_parts` above, so a non-floor cell could not acquire a count anyway.
+    //
+    // `cells_measured` IS NOW COUNTED RATHER THAN READ OFF A rowCount, and that is the other half
+    // of the fix. It used to be the first UPDATE's `rowCount` -- cells that had structures -- and
+    // it was RIGHT when everything else was wrong: `pack_meta` said 329 while the coverage measure,
+    // which reads `area_stats`, said 331. Two of our own records disagreed and nothing compared
+    // them. It is counted here from `buildings`, the authoritative table, so it stays independent
+    // of whatever `area_stats` holds instead of becoming a second copy of it.
+    const { rows: [counted] } = await client.query(
+      `WITH c AS (
+         SELECT area_id AS cell, count(*)::int AS n
+           FROM buildings
+          WHERE generation = $1 AND country = $2 AND area_id IS NOT NULL
+          GROUP BY 1
+       ), w AS (
+         UPDATE area_stats s
+            SET buildings = coalesce(c.n, 0)
+           FROM areas a LEFT JOIN c ON c.cell = a.area_id
+          WHERE s.area_id = a.area_id
+            AND s.generation = $1
+            AND a.generation = $1
+            AND a.country = $2
+            AND a.kind = $3
+            AND s.buildings IS DISTINCT FROM coalesce(c.n, 0)
+         RETURNING 1
+       )
+       SELECT (SELECT count(*) FROM c)::int AS cells_with_any,
+              (SELECT count(*) FROM w)::int AS cells_written`,
       [generation, country, floor],
     );
 
@@ -246,7 +279,7 @@ async function main() {
       footprints_read: counts.read,
       skipped_not_a_building: counts.skipped_not_a_building,
       centroids_inside_a_cell: inserted.rowCount,
-      cells_measured: updated.rowCount,
+      cells_measured: counted.cells_with_any,
       geometry_stored: "centroid only (ST_PointOnSurface); no footprint, no address, no tag",
       // WHAT THE NUMBER COUNTS, said in the pack rather than left to a host's assumption. The ZA
       // reading -- one structure is roughly one dwelling -- does not hold here.
@@ -274,7 +307,8 @@ async function main() {
     console.log(`  footprints read          ${counts.read}`);
     console.log(`  skipped (building=no/roof) ${counts.skipped_not_a_building}`);
     console.log(`  centroids inside a cell  ${inserted.rowCount}`);
-    console.log(`  cells measured           ${updated.rowCount}`);
+    console.log(`  cells measured           ${counted.cells_with_any}`);
+    console.log(`  cells written            ${counted.cells_written}`);
     console.log("  crowding_10m             not computed, by design");
   } catch (e) {
     await client.query("ROLLBACK");
