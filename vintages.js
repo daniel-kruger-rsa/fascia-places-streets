@@ -226,25 +226,61 @@ const OSM_STREETS_ZW_261201 = {
 // at all. A download date, labelled as one, is strictly more than nothing.
 //
 // WHAT IT IS AND IS NOT. GeoNames regenerates its country files daily and stamps no version in
-// them, so there is no publication date to read. The download is within a day of the cut, and
-// the sha256 identifies the exact file. IDENTICAL IN BOTH ZA GENERATIONS -- same sha256, same
-// mtime -- so the same ZA.zip was loaded into each, which is itself worth a host knowing when
-// it compares them.
+// them, so there is no publication date to read. The download is within a day of the cut.
+//
+// THESE TWO ENTRIES NAMED A sha256 UNTIL 29 DECEMBER 2026 AND EACH WAS FALSE ON ONE MACHINE.
+// GeoNames is the ONLY layer in this pack built on the serving box FROM THE BOX'S OWN DOWNLOAD.
+// Every other layer is either transferred -- so the workstation's digest is the provenance of the
+// rows actually served -- or built from a file scp'd over and re-verified on arrival, as URA's
+// was on 29 December (the box reported the same b5cab26d72d4… the workstation had). GeoNames is
+// neither: each deployment fetches its own copy, on its own day, of a file that changes daily.
+// So a sha256 hardcoded here describes whichever machine the curator happened to be sitting at.
+//
+// MEASURED, both ends, 29 December 2026:
+//
+//   generation        this workstation   production      the constant claimed
+//   stats-sa-2022     f0b0d85a…          04a5e6ac5493…   04a5e6ac…  right on the box, wrong here
+//   mdb-zaf-2020      (none loaded)      04a5e6ac5493…   04a5e6ac…  right on the box
+//   sg-mp-2019        b94c501a…          e788329e…       b94c501a…  right here, wrong on the box
+//   sg-mp-2025        b94c501a…          e788329e…       b94c501a…  right here, wrong on the box
+//
+// So neither constant was reliably true; they were true on different machines. The Singapore one
+// reached production by `stats-meta sg-mp-2019` on 28 December 2026 and hosts were served
+// "sha256 b94c501a…" for a layer built from e788329e… -- false by the entry's OWN stated test,
+// which was that the sha256 is what identifies the file exactly. The ZA entry was never wrong in
+// production because it was curated from the box's own download; that is luck about where
+// somebody stood, not a property of the design.
+//
+// THE DIGEST NOW LIVES WHERE IT IS MEASURED. `ingest-geonames.js` already records
+// `zip_sha256` into `pack_meta.points_geonames` on every run, per deployment, for the file that
+// deployment actually read -- the figures in the table above were read out of exactly that. These
+// entries point at it instead of copying it. The date stays, labelled as the reference build's
+// snapshot rather than a fact about the serving box, because `vintage` is a served field and a
+// null would tell a host less than an approximate day does.
+//
+// THE PROPER FIX IS FOR THE INGEST TO COMPOSE THIS CLAUSE from the zip it read, the way URA's
+// "read:" vintages are composed from the file in front of them, so that `vintage` is the serving
+// box's snapshot date too. That is a larger change than this one and is not here. What is here is
+// the removal of an assertion this file cannot make.
 const GEONAMES_ZA_260921 = {
   GN: {
     vintage: "2026-09-21",
     vintage_source:
-      "asserted: the download date of https://download.geonames.org/export/dump/ZA.zip, "
-      + "sha256 04a5e6ac…, retrieved 2026-09-21T11:04:49Z. GeoNames regenerates its country "
-      + "files daily and stamps no version in them, so this is when we took the snapshot and "
-      + "not a date GeoNames published -- accurate to about a day, and the sha256 is what "
-      + "identifies the file exactly",
+      "asserted: the date the reference build downloaded "
+      + "https://download.geonames.org/export/dump/ZA.zip, 2026-09-21T11:04:49Z. GeoNames "
+      + "regenerates its country files daily and stamps no version in them, so this is when a "
+      + "snapshot was taken and not a date GeoNames published -- accurate to about a day. THE "
+      + "FILE THIS DEPLOYMENT LOADED is identified by pack_meta.points_geonames.zip_sha256, "
+      + "recorded by its own ingest; no constant here can name it, because every deployment "
+      + "downloads its own copy on its own day",
     superseded_by: "a newer GeoNames daily dump, which exists continuously",
     superseded_from: null,
     note:
       "A daily snapshot of a continuously-edited gazetteer, like the OpenStreetMap layers and "
       + "unlike a census. Nothing is in force here, so there is no superseded_from: GeoNames "
-      + "names places, it does not proclaim them. The same ZA.zip backs both ZA generations.",
+      + "names places, it does not proclaim them. Whether one ZA.zip backs both ZA generations "
+      + "is checkable rather than asserted: compare pack_meta.points_geonames.zip_sha256 across "
+      + "them. On production, read 29 December 2026, both are 04a5e6ac5493… and it does.",
   },
 };
 
@@ -453,11 +489,13 @@ const GEONAMES_SG_261130 = {
   GN: {
     vintage: "2026-11-30",
     vintage_source:
-      "asserted: the download date of https://download.geonames.org/export/dump/SG.zip, "
-      + "sha256 b94c501a\u2026, 69,050 bytes, retrieved 2026-11-30T17:41:51Z. GeoNames "
-      + "regenerates its country files daily and stamps no version in them, so this is when we "
-      + "took the snapshot and not a date GeoNames published -- accurate to about a day, and the "
-      + "sha256 is what identifies the file exactly",
+      "asserted: the date the reference build downloaded "
+      + "https://download.geonames.org/export/dump/SG.zip, 2026-11-30T17:41:51Z. GeoNames "
+      + "regenerates its country files daily and stamps no version in them, so this is when a "
+      + "snapshot was taken and not a date GeoNames published -- accurate to about a day. THE "
+      + "FILE THIS DEPLOYMENT LOADED is identified by pack_meta.points_geonames.zip_sha256, "
+      + "recorded by its own ingest; no constant here can name it, because every deployment "
+      + "downloads its own copy on its own day",
     superseded_by: "a newer GeoNames daily dump, which exists continuously",
     superseded_from: null,
     note:
