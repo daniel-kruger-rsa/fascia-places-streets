@@ -412,9 +412,14 @@ const US_CENSUS_TIGER = {
     + "something to ask for. Nothing is outstanding with the Bureau",
   // THE SECTION 1.1 STATEMENT, APPROVED AND NOT AUTHORED. See the comment above this constant for
   // why it is not in `statement`. Reproduced from the letter of 17 December 2026 that the Geography
-  // Division answered on 18 December with "This statement is complete", with ONE SUBSTITUTION THAT
-  // IS OURS AND IS NOT YET CONFIRMED BY THE BUREAU: the letter writes the registered-trademark mark
-  // as `(R)` and this string writes it as `\u00ae`.
+  // Division answered on 18 December with "This statement is complete", with ONE SUBSTITUTION: the
+  // letter writes the registered-trademark mark as `(R)` and this string writes it as `\u00ae`.
+  //
+  // THE BUREAU CONFIRMED THAT SUBSTITUTION ON 29 DECEMBER 2026. Asked which form the approval
+  // covers, the Geography Division answered: "Yes; either form is acceptable -- parenthesis-R or
+  // the single registered sign character." So this string is approved as it stands. It was not
+  // approved as it stood between 27 and 29 December, and the paragraphs below are kept rather than
+  // deleted because what they describe was true then and is the reason the question was asked.
   //
   // WHAT THAT SUBSTITUTION IS NOT. It is NOT a rendering artifact of our record. This was written
   // on 27 December 2026 claiming it was -- that the letter said `(R)` only because the note lint
@@ -428,15 +433,17 @@ const US_CENSUS_TIGER = {
   // and the `statement` field below -- quoted from their documentation rather than drafted by us --
   // carries `TIGER/Line\u00ae`. Serving `(R)` beside a `text` field that carries the mark would
   // print one holder's mark two ways in one response. The substitution is almost certainly
-  // immaterial, and "almost certainly" is the exact register this file exists to refuse, so it is
-  // recorded as a decision of ours rather than as a property of the approved text. A letter asking
-  // the Bureau which form the approval covers is owed; until it is answered, this is us having
-  // chosen, and a host reading the field should know that two characters of it are our choice.
+  // immaterial, and "almost certainly" is the exact register this file exists to refuse, so it was
+  // recorded as a decision of ours rather than as a property of the approved text, and a letter was
+  // owed. THAT LETTER WENT ON 28 DECEMBER AND WAS ANSWERED ON THE 29TH. The two characters are no
+  // longer our choice: they are one of two forms the holder has said are both acceptable. What the
+  // refusal to normalise bought was a question worth asking, which is the whole argument for the
+  // register, so the reasoning stays recorded even though its conclusion has been overtaken.
   //
   // FOUND BY A HOST, not by us: they diffed their displayed notice against the one in our letter,
-  // found the mark was the ONLY difference in 644 characters, and declined to change two characters
-  // on a guess about which form was approved. They were right to refuse, and right that it is ours
-  // to say rather than theirs to infer.
+  // found the mark was the only difference between the two, and declined to change two characters
+  // on a guess about which form was approved. They were right to refuse, and right that it was ours
+  // to ask rather than theirs to infer. They now have an answer instead of a guess, and so do we.
   repackaging_statement:
     "This service redistributes data derived from the U.S. Census Bureau's TIGER/Line\u00ae "
     + "Shapefiles. TIGER/Line\u00ae is a registered trademark of the U.S. Census Bureau. Fascia "
