@@ -118,6 +118,30 @@ const FLOOR_BY_COUNTRY = {
 // vintages without the country changing its mind about anything.
 const FLOOR_BY_GENERATION = {
   // "ZA/stats-sa-2022": "subplace",
+  //
+  // THE FIRST REAL ENTRY, AND IT IS NOT A CUTOVER. `mdb-zaf-2020-gazetted` holds MDB's 2020 ward
+  // delimitation and nothing else -- no main places, no sub-places, no ADM1-ADM3 -- because it
+  // exists to be the geography Stats SA's 2022 ward population estimates are keyed to and the
+  // from-side of a 2020-to-2026 ward crosswalk, and both of those work on ward rows alone.
+  //
+  // WITHOUT THIS LINE THE COUNTRY ENTRY ANSWERED, AND IT CONTRADICTED THE REST OF THE RESPONSE.
+  // Measured on production 31 December 2026, the day the generation was loaded:
+  //
+  //   /v1/places/generation  cell_kind: "subplace"        <- the country entry, and this pack
+  //                                                          holds not one sub-place
+  //   /v1/places/layers      subplace held: false
+  //   /v1/places/point       kind: "ward"                 <- what the finest held layer actually
+  //                                                          answers
+  //
+  // A host reading `cell_kind` to decide what to ask for was told `subplace`, would have asked
+  // for sub-places, and would have been told the level is not held -- by the same deployment, in
+  // the same breath. The field exists so a host does not have to guess the floor, so naming a
+  // level the pack does not hold is worse than naming none.
+  //
+  // This is also why the per-generation table was kept rather than dropped when it was empty: a
+  // generation is a vintage of a pack and its floor can move without the country changing its
+  // mind, and the lookup order already had the answer.
+  "ZA/mdb-zaf-2020-gazetted": "ward",
 };
 
 // NO DEFAULT. A country missing from the table gets a refusal naming the decision, because the
@@ -220,4 +244,12 @@ function parentKinds(country, generation) {
   return [floor, ...COARSER_PARENTS.filter((k) => k !== floor)];
 }
 
-module.exports = { floorKind, assertFloorLoaded, parentKinds, FLOOR_BY_COUNTRY };
+module.exports = {
+  floorKind,
+  assertFloorLoaded,
+  parentKinds,
+  FLOOR_BY_COUNTRY,
+  // EXPORTED FOR scripts/check-cell-tier.js, which until 31 December 2026 could not compare a
+  // table it could not import. Nothing else reads it: floorKind() above is the lookup.
+  FLOOR_BY_GENERATION,
+};
